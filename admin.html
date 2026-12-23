@@ -10,8 +10,8 @@
   <form id="login"><label>รหัสแอดมิน<input id="code" type="password" required autocomplete="off"></label><button>เข้าหน้าดูแล</button></form>
   <p class="msg" id="msg" role="status"></p>
   <div id="panel" hidden>
-    <section><h2>ลิงก์สำหรับน้องๆ</h2><p class="hint">ส่งลิงก์นี้ในกลุ่มน้อง ใครมีลิงก์ก็เขียนได้</p><div class="row"><input id="junior" class="link" readonly aria-label="ลิงก์สำหรับน้องๆ"><button id="share">คัดลอกลิงก์น้อง</button></div></section>
-    <section><h2>พี่ๆ และลิงก์ของขวัญ</h2><p class="hint">แก้ชื่อแล้วกดบันทึก ส่งลิงก์ของขวัญให้พี่แต่ละคนเป็นการส่วนตัว ยอดรายคนเห็นเฉพาะหน้านี้</p><div id="seniors"></div></section>
+    <section><h2>ลิงก์สำหรับผู้อวยพร</h2><p class="hint">ส่งลิงก์นี้ให้คนที่จะอวยพร ใครมีลิงก์ก็เขียนได้</p><div class="row"><input id="junior" class="link" readonly aria-label="ลิงก์สำหรับผู้อวยพร"><button id="share">คัดลอกลิงก์อวยพร</button></div></section>
+    <section><h2>บัณฑิตและลิงก์ของขวัญ</h2><p class="hint">แก้ชื่อแล้วกดบันทึก ส่งลิงก์ของขวัญให้บัณฑิตแต่ละคนเป็นการส่วนตัว ยอดรายคนเห็นเฉพาะหน้านี้</p><div id="seniors"></div></section>
     <section><h2>คำอวยพรทั้งหมด</h2><div class="row"><button class="quiet" id="reload">โหลดใหม่</button><button class="quiet" id="backup">ดาวน์โหลดสำรอง</button><button class="quiet" id="logout">ออกจากหน้าดูแล</button></div><div id="wishes"></div></section>
   </div>
 </main>
@@ -30,13 +30,13 @@ const copy = async (t, row) => {
   say(document.execCommand("copy") ? "คัดลอกลิงก์แล้ว" : "เลือกลิงก์ไว้ให้แล้ว กด Ctrl+C หรือแตะค้างเพื่อคัดลอก");
 };
 const btn = (text, fn) => el("button", { className: "quiet", textContent: text, onclick: run(fn) });
-const nameOf = (w) => w.senior_id === null ? "พี่ทุกคน" : data.seniors.find((s) => s.id === w.senior_id).name;
+const nameOf = (w) => w.senior_id === null ? "บัณฑิตทุกคน" : data.seniors.find((s) => s.id === w.senior_id).name;
 async function load() {
   data = await rpc("admin_data", { p_code: code });
   localStorage.setItem("wishAdmin", code); $("#login").hidden = true; $("#panel").hidden = false;
   $("#junior").value = link(`index.html#k=${data.group_code}`);
   $("#seniors").replaceChildren(...data.seniors.map((s) => {
-    const input = el("input", { value: s.name, maxLength: 40, ariaLabel: `ชื่อพี่คนที่ ${s.id}` }), url = link(`gift.html#t=${s.token}`);
+    const input = el("input", { value: s.name, maxLength: 40, ariaLabel: `ชื่อบัณฑิตคนที่ ${s.id}` }), url = link(`gift.html#t=${s.token}`);
     const row = el("div", { className: "row" }, input, el("span", { className: "n", textContent: `${s.count} คำอวยพร` }),
       btn("บันทึกชื่อ", async () => { await rpc("admin_rename", { p_code: code, p_id: s.id, p_name: input.value }); s.name = input.value.trim(); say(`บันทึกชื่อ ${s.name} แล้ว`); }),
       btn("คัดลอกลิงก์ของขวัญ", () => copy(url, row)), btn("ลองเปิดดู", async () => { window.open(url, "_blank"); }));
@@ -56,7 +56,7 @@ $("#reload").onclick = run(async () => { await load(); say("โหลดข้�
 $("#logout").onclick = () => { localStorage.removeItem("wishAdmin"); location.reload(); };
 $("#backup").onclick = run(async () => {
   await load();
-  const list = data.wishes.filter((w) => !w.hidden).reverse(), doc = document.implementation.createHTMLDocument("คำอวยพรถึงพี่บัณฑิต");
+  const list = data.wishes.filter((w) => !w.hidden).reverse(), doc = document.implementation.createHTMLDocument("คำอวยพรถึงบัณฑิต");
   doc.head.append(el("meta", { name: "viewport", content: "width=device-width" }), el("style", { textContent: "body{font:17px/1.7 sans-serif;max-width:640px;margin:auto;padding:20px}article{border-top:1px solid #ccc;padding:18px 0;white-space:pre-wrap}img{display:block;max-width:100%}" }));
   for (const [i, w] of list.entries()) {
     say(`กำลังสำรอง ${i + 1}/${list.length}`);
@@ -64,7 +64,7 @@ $("#backup").onclick = run(async () => {
     if (w.photo) a.append(el("img", { src: await rpc("get_photo", { p_id: w.id, p_key: code }), alt: "" }));
     doc.body.append(a);
   }
-  const a = el("a", { href: URL.createObjectURL(new Blob(['<!DOCTYPE html><meta charset="utf-8">' + doc.documentElement.outerHTML], { type: "text/html" })), download: "คำอวยพรถึงพี่บัณฑิต.html" });
+  const a = el("a", { href: URL.createObjectURL(new Blob(['<!DOCTYPE html><meta charset="utf-8">' + doc.documentElement.outerHTML], { type: "text/html" })), download: "คำอวยพรถึงบัณฑิต.html" });
   a.click(); say(`สำรอง ${list.length} คำอวยพรแล้ว`);
 });
 if (code) run(load)();

@@ -2,27 +2,27 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<meta property="og:title" content="แขวนคำอวยพรให้พี่บัณฑิต"><meta property="og:description" content="เขียนคำอวยพรและแนบรูปให้พี่ๆ ได้ถึง 25 ธ.ค. เวลา 23:59">
-<title>ต้นคำอวยพรถึงพี่บัณฑิต</title><link rel="stylesheet" href="style.css">
+<meta property="og:title" content="แขวนคำอวยพรให้บัณฑิต"><meta property="og:description" content="เขียนคำอวยพรและแนบรูปให้บัณฑิตได้ถึง 25 ธ.ค. เวลา 23:59">
+<title>ต้นคำอวยพรถึงบัณฑิต</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="sky">
   <canvas class="snow" aria-hidden="true"></canvas>
-  <h1>แขวนคำอวยพรให้พี่บัณฑิต</h1>
-  <p class="lead">หนึ่งคำอวยพรคือของประดับหนึ่งชิ้น พี่ๆ จะได้เปิดอ่านหลังปิดรับ</p>
+  <h1>แขวนคำอวยพรให้บัณฑิต</h1>
+  <p class="lead">หนึ่งคำอวยพรคือของประดับหนึ่งชิ้น บัณฑิตจะได้เปิดอ่านหลังปิดรับ</p>
   <p class="count" id="count" role="timer"></p>
   <svg class="tree" id="tree" role="img" aria-label="ต้นคริสต์มาสที่มีหมวกบัณฑิตอยู่บนยอด"></svg>
   <svg class="ground" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6Q28-3 58 4T100 3V10H0Z" fill="#f3f6fb"/></svg>
 </header>
 <main class="wrap">
   <div class="stats" id="stats" hidden>
-    <div><b id="nW"></b><span>คำอวยพร</span></div><div><b id="nA"></b><span>น้องที่เขียน</span></div><div><b id="nP"></b><span>รูปภาพ</span></div>
+    <div><b id="nW"></b><span>คำอวยพร</span></div><div><b id="nA"></b><span>ผู้อวยพร</span></div><div><b id="nP"></b><span>รูปภาพ</span></div>
   </div>
   <p class="msg bad" id="top" role="alert"></p>
   <form id="form" hidden>
     <h2>เขียนคำอวยพร</h2>
     <label>ถึง<select id="to"></select></label>
-    <label>ชื่อของน้อง<input id="author" maxlength="40" required autocomplete="nickname"></label>
+    <label>ชื่อของคุณ<input id="author" maxlength="40" required autocomplete="nickname"></label>
     <label>คำอวยพร<textarea id="message" maxlength="1000" required aria-describedby="left"></textarea><span class="hint" id="left"></span></label>
     <div class="preview">
       <label>แนบรูป <span class="hint">(ไม่ใส่ก็ได้ 1 รูป)</span><input id="file" type="file" accept="image/*"></label>
@@ -33,9 +33,9 @@
     <p class="hint">ส่งแล้วแก้เองไม่ได้ อ่านทวนก่อนส่งนะ</p>
   </form>
   <div class="card done" id="done" tabindex="-1" hidden>
-    <h2>แขวนคำอวยพรแล้ว</h2><p>ของประดับชิ้นใหม่อยู่บนต้นไม้แล้ว เขียนให้พี่คนอื่นต่อได้เลย</p><button id="again">เขียนอีกคำอวยพร</button>
+    <h2>แขวนคำอวยพรแล้ว</h2><p>ของประดับชิ้นใหม่อยู่บนต้นไม้แล้ว เขียนให้บัณฑิตคนอื่นต่อได้เลย</p><button id="again">เขียนอีกคำอวยพร</button>
   </div>
-  <div class="card done" id="closed" hidden><h2>ปิดรับคำอวยพรแล้ว</h2><p>ขอบคุณน้องๆ ทุกคน ตอนนี้พี่ๆ เปิดอ่านได้แล้ว</p></div>
+  <div class="card done" id="closed" hidden><h2>ปิดรับคำอวยพรแล้ว</h2><p>ขอบคุณทุกคำอวยพร ตอนนี้บัณฑิตเปิดอ่านได้แล้ว</p></div>
 </main>
 <script src="config.js"></script><script src="app.js"></script>
 <script>
@@ -52,7 +52,7 @@ async function refresh() {
   }
   if (!timer) {
     timer = true;
-    $("#to").replaceChildren(el("option", { value: "", textContent: "พี่ทุกคน" }), ...s.seniors.map((p) => el("option", { value: p.id, textContent: p.name })));
+    $("#to").replaceChildren(el("option", { value: "", textContent: "บัณฑิตทุกคน" }), ...s.seniors.map((p) => el("option", { value: p.id, textContent: p.name })));
     if (!hashParam("k")) $("#top").textContent = "ลิงก์นี้ดูได้อย่างเดียว ถ้าจะเขียน ให้เปิดจากลิงก์เต็มที่ส่งในกลุ่ม";
     else $("#form").hidden = false;
     countdown($("#count"), s.now, s.deadline, "ปิดรับในอีก", close);

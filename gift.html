@@ -2,8 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<meta property="og:title" content="มีของขวัญรอพี่บัณฑิตอยู่"><meta property="og:description" content="เปิดกล่องเพื่ออ่านคำอวยพรจากน้องๆ">
-<title>ของขวัญถึงพี่บัณฑิต</title><link rel="stylesheet" href="style.css">
+<meta property="og:title" content="มีของขวัญรอบัณฑิตอยู่"><meta property="og:description" content="เปิดกล่องเพื่ออ่านคำอวยพรจากทุกคน">
+<title>ของขวัญถึงบัณฑิต</title><link rel="stylesheet" href="style.css">
 </head>
 <body class="giftpage">
 <main id="stage">
@@ -56,7 +56,7 @@ function pick(i) {
     const img = el("img", { alt: `รูปจาก ${w.author}`, src: w.thumb || "" }), b = el("button", { className: "photo", ariaLabel: `ดูรูปจาก ${w.author} ขนาดเต็ม`, disabled: true }, img); d.append(b);
     getPhoto(w.id).then((p) => { img.src = p; b.disabled = false; b.onclick = () => { $("#big").src = p; $("#big").alt = img.alt; $("#dlg").showModal(); }; }).catch(() => { b.after(el("p", { className: "hint", textContent: "โหลดรูปเต็มไม่ได้ ลองแตะคำอวยพรนี้อีกครั้ง" })); });
   }
-  d.append(el("p", { className: "text", textContent: w.message }), el("p", { className: "from", textContent: `จาก ${w.author}${w.everyone ? " ถึงพี่ทุกคน" : ""}` }));
+  d.append(el("p", { className: "text", textContent: w.message }), el("p", { className: "from", textContent: `จาก ${w.author}${w.everyone ? " ถึงบัณฑิตทุกคน" : ""}` }));
   $("#list").hidden = true; d.hidden = false; $("#nav").hidden = false; $("#barTitle").textContent = `${i + 1} จาก ${wishes.length}`; fold(false); $("#scroll").scrollTop = 0; d.focus({ preventScroll: true });
   $("#list").children[i].classList.add("read"); view.select(i);
 }
@@ -98,10 +98,10 @@ async function start() {
   $("#title").textContent = `ยินดีด้วยนะ ${d.name}`; $("#lead").textContent = "กำลังจัดฉากหิมะ…";
   view = await makeView(d); $("#cap").innerHTML = CAP; $("#box").hidden = false;
   if (!d.open) {
-    $("#lead").textContent = "น้องๆ กำลังเตรียมของขวัญ กลับมาเปิดที่ลิงก์เดิมได้เมื่อหมดเวลา"; $("#box").disabled = true;
+    $("#lead").textContent = "ทุกคนกำลังเตรียมของขวัญให้ กลับมาเปิดที่ลิงก์เดิมได้เมื่อหมดเวลา"; $("#box").disabled = true;
     countdown($("#count"), d.now, d.deadline, "เปิดได้ในอีก", () => setTimeout(() => location.reload(), 1500 + Math.random() * 2000)); return;
   }
-  $("#lead").textContent = "แตะกล่องเพื่อเปิดของขวัญจากน้องๆ";
+  $("#lead").textContent = "แตะกล่องเพื่อเปิดของขวัญจากทุกคน";
   $("#box").onclick = () => {
     $("#box").disabled = true; $("#box").classList.add("open");
     setTimeout(() => {
