@@ -112,6 +112,9 @@ dialog button { margin-top: 12px; width: 100%; }
 .admin { max-width: 860px; padding-top: 28px; display: grid; gap: 28px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .row input { flex: 1 1 180px; width: auto; }
+.row .link { flex: 1 1 260px; font-size: .92rem; background: #eef2f9; }
+.admin { padding-bottom: 96px; }
+.admin .msg:not(:empty) { position: fixed; inset: auto 16px 16px; z-index: 1; max-width: 520px; margin: 0 auto; padding: 10px 14px; background: #fff; border: 1px solid #8b97ae; border-radius: 9px; box-shadow: 0 6px 20px rgb(20 33 61 / .18); }
 .row .n { min-width: 5.5em; font-variant-numeric: tabular-nums; }
 .row .grow-1 { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .row img { max-width: 100%; max-height: 260px; border-radius: 9px; }

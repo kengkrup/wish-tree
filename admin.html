@@ -10,7 +10,7 @@
   <form id="login"><label>รหัสแอดมิน<input id="code" type="password" required autocomplete="off"></label><button>เข้าหน้าดูแล</button></form>
   <p class="msg" id="msg" role="status"></p>
   <div id="panel" hidden>
-    <section><h2>ลิงก์สำหรับน้องๆ</h2><p class="hint">ส่งลิงก์นี้ในกลุ่มน้อง ใครมีลิงก์ก็เขียนได้</p><div class="row"><button id="share">คัดลอกลิงก์น้อง</button></div></section>
+    <section><h2>ลิงก์สำหรับน้องๆ</h2><p class="hint">ส่งลิงก์นี้ในกลุ่มน้อง ใครมีลิงก์ก็เขียนได้</p><div class="row"><input id="junior" class="link" readonly aria-label="ลิงก์สำหรับน้องๆ"><button id="share">คัดลอกลิงก์น้อง</button></div></section>
     <section><h2>พี่ๆ และลิงก์ของขวัญ</h2><p class="hint">แก้ชื่อแล้วกดบันทึก ส่งลิงก์ของขวัญให้พี่แต่ละคนเป็นการส่วนตัว ยอดรายคนเห็นเฉพาะหน้านี้</p><div id="seniors"></div></section>
     <section><h2>คำอวยพรทั้งหมด</h2><div class="row"><button class="quiet" id="reload">โหลดใหม่</button><button class="quiet" id="backup">ดาวน์โหลดสำรอง</button><button class="quiet" id="logout">ออกจากหน้าดูแล</button></div><div id="wishes"></div></section>
   </div>
@@ -21,17 +21,26 @@ let code = localStorage.getItem("wishAdmin"), data;
 const say = (t, bad) => { $("#msg").textContent = t; $("#msg").classList.toggle("bad", !!bad); };
 const run = (fn) => async (e) => { const b = e?.currentTarget; if (b) b.disabled = true; try { await fn(); } catch (x) { say(x.message, true); } if (b) b.disabled = false; };
 const link = (path) => new URL(path, location.href).href;
-const copy = async (t) => { try { await navigator.clipboard.writeText(t); say("คัดลอกลิงก์แล้ว"); } catch { prompt("คัดลอกลิงก์นี้", t); } };
+// บางแอปไม่ให้เขียนคลิปบอร์ด จึงโชว์ลิงก์ในแถวนั้นให้เลือกคัดลอกเอง
+const copy = async (t, row) => {
+  try { await navigator.clipboard.writeText(t); return say("คัดลอกลิงก์แล้ว"); } catch {}
+  let box = row.querySelector(".link");
+  if (!box) row.append(box = el("input", { className: "link", readOnly: true, value: t, ariaLabel: "ลิงก์ที่คัดลอก" }));
+  box.focus(); box.select();
+  say(document.execCommand("copy") ? "คัดลอกลิงก์แล้ว" : "เลือกลิงก์ไว้ให้แล้ว กด Ctrl+C หรือแตะค้างเพื่อคัดลอก");
+};
 const btn = (text, fn) => el("button", { className: "quiet", textContent: text, onclick: run(fn) });
 const nameOf = (w) => w.senior_id === null ? "พี่ทุกคน" : data.seniors.find((s) => s.id === w.senior_id).name;
 async function load() {
   data = await rpc("admin_data", { p_code: code });
   localStorage.setItem("wishAdmin", code); $("#login").hidden = true; $("#panel").hidden = false;
+  $("#junior").value = link(`index.html#k=${data.group_code}`);
   $("#seniors").replaceChildren(...data.seniors.map((s) => {
     const input = el("input", { value: s.name, maxLength: 40, ariaLabel: `ชื่อพี่คนที่ ${s.id}` }), url = link(`gift.html#t=${s.token}`);
-    return el("div", { className: "row" }, input, el("span", { className: "n", textContent: `${s.count} คำอวยพร` }),
+    const row = el("div", { className: "row" }, input, el("span", { className: "n", textContent: `${s.count} คำอวยพร` }),
       btn("บันทึกชื่อ", async () => { await rpc("admin_rename", { p_code: code, p_id: s.id, p_name: input.value }); s.name = input.value.trim(); say(`บันทึกชื่อ ${s.name} แล้ว`); }),
-      btn("คัดลอกลิงก์ของขวัญ", () => copy(url)), btn("ลองเปิดดู", async () => { window.open(url, "_blank"); }));
+      btn("คัดลอกลิงก์ของขวัญ", () => copy(url, row)), btn("ลองเปิดดู", async () => { window.open(url, "_blank"); }));
+    return row;
   }));
   $("#wishes").replaceChildren(...(data.wishes.length ? data.wishes.map((w) => {
     const text = el("div", { className: "grow-1", textContent: `${w.author} ถึง ${nameOf(w)}\n${w.message}` }), row = el("div", { className: "row" + (w.hidden ? " off" : "") }, text);
@@ -41,7 +50,8 @@ async function load() {
   }) : [el("p", { className: "hint", textContent: "ยังไม่มีคำอวยพร" })]));
 }
 $("#login").onsubmit = (e) => { e.preventDefault(); code = $("#code").value.trim(); say(""); run(load)(); };
-$("#share").onclick = () => copy(link(`index.html#k=${data.group_code}`));
+$("#share").onclick = () => copy($("#junior").value, $("#share").parentNode);
+$("#junior").onfocus = () => $("#junior").select();
 $("#reload").onclick = run(async () => { await load(); say("โหลดข้อมูลล่าสุดแล้ว"); });
 $("#logout").onclick = () => { localStorage.removeItem("wishAdmin"); location.reload(); };
 $("#backup").onclick = run(async () => {
