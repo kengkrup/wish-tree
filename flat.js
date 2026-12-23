@@ -1,17 +1,23 @@
 // ฉาก 2D ของหน้าอวยพร ขึ้นก่อนทันทีระหว่างรอ 3D และใช้แทนเมื่อเครื่องหรือเน็ตไม่ไหว
 // ใช้ของร่วมจาก app.js: el, spots, halfWidth, TIERS, CAP, COLORS, SVGNS
-const FLAT_SKY = [ // ชม. ฟ้าบน ขอบฟ้า ภูเขา เนินไกล พื้นหิมะ ดาว
-  [0, "#0b1534", "#34487f", "#2a3a69", "#465a92", "#93a6d3", 1],
-  [5.2, "#0e1a3d", "#3d5088", "#2d3d6d", "#4a5e95", "#97a9d5", 0.9],
-  [6.3, "#4a62a0", "#f0b49c", "#7d80ac", "#aea7c8", "#ddd3e4", 0.1],
-  [8, "#86b5ea", "#fbeadb", "#a9c0de", "#d2e0f1", "#f7faff", 0],
-  [12, "#6ea9e8", "#dcecfb", "#9dbbe0", "#cbdff4", "#ffffff", 0],
-  [15.8, "#7badde", "#f6e8d0", "#a4b6d3", "#d5dcea", "#fbf8f4", 0],
-  [17.4, "#6f86c4", "#ffb98a", "#8d86b4", "#c3a9bd", "#f1dcd8", 0],
-  [18.3, "#2e3d78", "#d97f8d", "#55548a", "#7d739f", "#b9aac8", 0.3],
-  [19.3, "#0b1534", "#34487f", "#2a3a69", "#465a92", "#93a6d3", 1],
-  [24, "#0b1534", "#34487f", "#2a3a69", "#465a92", "#93a6d3", 1],
+const FLAT_SKY = [ // ชม. ฟ้าบน ขอบฟ้า ภูเขา เนินไกล พื้นหิมะ ดาว กลางฟ้า
+  [0, "#0b1534", "#34487f", "#2a3a69", "#465a92", "#93a6d3", 1, "#1d2c5c"],
+  [4.9, "#0e1a3d", "#3d5088", "#2d3d6d", "#4a5e95", "#97a9d5", 0.95, "#243467"],
+  [5.7, "#26336f", "#cf7d98", "#4f4a86", "#7f75ab", "#b9aed6", 0.5, "#7a5aa0"],
+  [6.3, "#4766b4", "#ffa97c", "#8a7cb0", "#c09dbb", "#e8cfdc", 0.06, "#ea8fa0"],
+  [6.9, "#6f9fe2", "#ffd3a6", "#a9a9d0", "#dcc6d3", "#f8e8e4", 0, "#f6c3bd"],
+  [8.5, "#86b5ea", "#fbeadb", "#a9c0de", "#d2e0f1", "#f7faff", 0, "#c6d2e4"],
+  [12, "#6ea9e8", "#dcecfb", "#9dbbe0", "#cbdff4", "#ffffff", 0, "#a9ccf3"],
+  [15.5, "#7badde", "#f6e8d0", "#a4b6d3", "#d5dcea", "#fbf8f4", 0, "#bdcddd"],
+  [16.6, "#6695da", "#ffd596", "#a3a3cc", "#dcc7c8", "#fdeedd", 0, "#f5d3b4"],
+  [17.4, "#5069bd", "#ff9c58", "#8a72ae", "#c793a4", "#f3cfc4", 0, "#ee8487"],
+  [18, "#343b84", "#f0677c", "#60508f", "#91719f", "#cfa6c2", 0.12, "#ad56a0"],
+  [18.5, "#1d275e", "#84518f", "#3d3d78", "#66609a", "#a79dca", 0.55, "#4f4587"],
+  [19.2, "#0b1534", "#34487f", "#2a3a69", "#465a92", "#93a6d3", 1, "#1d2c5c"],
+  [24, "#0b1534", "#34487f", "#2a3a69", "#465a92", "#93a6d3", 1, "#1d2c5c"],
 ];
+// สีกระจกของการ์ดตามเวลา: ชม. แดง เขียว น้ำเงิน ความทึบ (ช่วง 6.7-17.15 เป็นกระจกสว่างตัวอักษรเข้ม)
+const GLASS = [[0, 14, 25, 54, 0.56], [4.9, 18, 27, 62, 0.56], [5.7, 52, 34, 84, 0.6], [6.7, 88, 42, 76, 0.68], [6.7, 255, 228, 214, 0.62], [8.2, 255, 255, 255, 0.56], [15.5, 255, 255, 255, 0.56], [17.15, 255, 222, 188, 0.64], [17.15, 92, 42, 56, 0.68], [18, 70, 30, 76, 0.64], [18.6, 36, 30, 80, 0.58], [19.2, 14, 25, 54, 0.56], [24, 14, 25, 54, 0.56]];
 const mixHex = (a, b, t) => "#" + [1, 3, 5].map((i) => { const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16); return Math.round(x + (y - x) * t).toString(16).padStart(2, "0"); }).join("");
 const svgText = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -61,7 +67,10 @@ function flatScene(host, hour) {
     let i = 0; while (h >= FLAT_SKY[i + 1][0]) i++;
     const a = FLAT_SKY[i], b = FLAT_SKY[i + 1], t = (h - a[0]) / (b[0] - a[0]);
     ["--top", "--low", "--mount", "--far", "--near"].forEach((k, j) => host.style.setProperty(k, mixHex(a[j + 1], b[j + 1], t)));
-    host.style.setProperty("--stars", a[6] + (b[6] - a[6]) * t); document.body.classList.toggle("day", h > 6.9 && h < 17.3);
+    host.style.setProperty("--stars", a[6] + (b[6] - a[6]) * t); host.style.setProperty("--mid", mixHex(a[7], b[7], t)); document.body.classList.toggle("day", h > 6.7 && h < 17.15);
+    let g = 0; while (h >= GLASS[g + 1][0] && g < GLASS.length - 2) g++;
+    const m = GLASS[g], n = GLASS[g + 1], u = (h - m[0]) / (n[0] - m[0] || 1), [r, gr, bl, al] = [1, 2, 3, 4].map((k) => +(m[k] + (n[k] - m[k]) * u).toFixed(k < 4 ? 0 : 3));
+    for (const [k, v] of [["--g-tint", al], ["--g-over", 0.74], ["--g-solid", 0.96]]) document.body.style.setProperty(k, `rgb(${r} ${gr} ${bl} / ${v})`);
   };
   let falling = false;
   function snowfall() { // หยุดเองเมื่อฉาก 3D ขึ้นแทน

@@ -1,6 +1,6 @@
 /* หน้าอวยพรแบบใหม่ ใช้คู่กับ style.css */
 .wishpage #stage { height: 64vh; height: 64svh; min-height: 360px; max-height: 720px; background: linear-gradient(var(--night), var(--night-2)); color: #fff; }
-.wishpage #view { background: linear-gradient(var(--top, #16264a), var(--low, #2d4474) 78%); }
+.wishpage #view { background: linear-gradient(var(--top, #16264a), var(--mid, #223560) 42%, var(--low, #2d4474) 78%); }
 .wishpage #view .scene { position: absolute; inset: 0; z-index: 1; animation: show .8s both; }
 @keyframes show { from { opacity: 0; } }
 .wishpage #view.ready .flat2 { visibility: hidden; transition: visibility 0s .9s; }

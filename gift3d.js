@@ -9,19 +9,23 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // แสงตามชั่วโมงเวลาไทย (ปลายธันวาคม: ขึ้นราว 6:35 ตกราว 17:55)
-//  ชม.   ฟ้าบน    ขอบฟ้า   แสงหลัก  แรง  ฟ้าส่อง พื้นสะท้อน แรง ไฟ  ดาว  หมอก(ระยะเริ่ม)
+// เช้าตรู่ (5:00-6:50) กับใกล้เย็นถึงพลบค่ำ (16:30-19:00) มีหลายจุดสี ฟ้าจะได้ไล่ต่อเนื่องไม่กระโดด
+//  ชม.   ฟ้าบน    ขอบฟ้า   แสงหลัก  แรง  ฟ้าส่อง พื้นสะท้อน แรง ไฟ  ดาว  แถบสีกลางฟ้า
 const SKY = [
-  [0.0, "#0a1230", "#2a3c70", "#a9c0ff", 1.05, "#5670b8", "#26335e", 0.75, 1.0, 1.0],
-  [5.2, "#0d1738", "#33457c", "#a9c0ff", 0.95, "#5670b8", "#2a3866", 0.75, 1.0, 0.9],
-  [6.1, "#41578f", "#e9a98f", "#ffb294", 0.7, "#8a93c4", "#6b6f98", 0.85, 0.75, 0.2],
-  [6.9, "#7ba3da", "#ffd9bd", "#ffcfa0", 2.4, "#c0d0f0", "#c4b6ba", 1.05, 0.18, 0],
-  [8.5, "#7fb0e8", "#f9e8d8", "#ffe2bd", 2.5, "#c3d9f7", "#c9c4cb", 0.95, 0, 0],
-  [12.0, "#5f9ee4", "#d6e8fa", "#fff1dc", 3.0, "#c4dcfa", "#cfd6e2", 1.0, 0, 0],
-  [15.8, "#6fa4e0", "#f3e6cf", "#ffe0b0", 2.7, "#c0d4f2", "#cbbfb8", 0.95, 0, 0],
-  [17.4, "#6b83c0", "#ffb681", "#ffa566", 2.1, "#a9b0dc", "#b08f92", 0.85, 0.35, 0],
-  [18.2, "#2c3b74", "#d8788a", "#e58fa0", 0.7, "#7f82bd", "#5b5680", 0.8, 0.85, 0.25],
-  [19.2, "#0f1a40", "#38467f", "#a9c0ff", 0.95, "#5a72b8", "#2a3866", 0.75, 1.0, 0.9],
-  [24.0, "#0a1230", "#2a3c70", "#a9c0ff", 1.05, "#5670b8", "#26335e", 0.75, 1.0, 1.0],
+  [0.0, "#0a1230", "#2a3c70", "#a9c0ff", 1.05, "#5670b8", "#26335e", 0.75, 1.0, 1.0, "#18244e"],
+  [4.9, "#0c1636", "#31427a", "#a9c0ff", 0.98, "#5670b8", "#2a3866", 0.75, 1.0, 0.95, "#1c2958"],
+  [5.7, "#1c2a62", "#c56f8e", "#c9a0dc", 0.8, "#7a78bd", "#54497f", 0.8, 0.92, 0.5, "#6a539a"],
+  [6.3, "#3c5cae", "#ff9d6b", "#ffa884", 1.15, "#b19cd2", "#a27a93", 0.9, 0.55, 0.06, "#ee8a9c"],
+  [6.9, "#6b9be0", "#ffcf9c", "#ffc890", 2.2, "#c6cdf0", "#cfb0ac", 1.0, 0.2, 0, "#ffc3b4"],
+  [8.5, "#7fb0e8", "#f9e8d8", "#ffe2bd", 2.5, "#c3d9f7", "#c9c4cb", 0.95, 0, 0, "#c3d2e6"],
+  [12.0, "#5f9ee4", "#d6e8fa", "#fff1dc", 3.0, "#c4dcfa", "#cfd6e2", 1.0, 0, 0, "#a5c9f0"],
+  [15.5, "#6fa4e0", "#f3e6cf", "#ffe0b0", 2.7, "#c0d4f2", "#cbbfb8", 0.95, 0, 0, "#bccbdc"],
+  [16.6, "#5f8fd8", "#ffd08c", "#ffbf78", 2.5, "#c2c4ea", "#cda98f", 0.92, 0.12, 0, "#ffd9ae"],
+  [17.4, "#4a62b8", "#ff9148", "#ff9048", 1.9, "#ad9cd4", "#b07a72", 0.86, 0.5, 0, "#f5847c"],
+  [18.0, "#30367e", "#ef5c74", "#f07c8e", 0.95, "#8f78c2", "#7a4f7c", 0.82, 0.82, 0.12, "#a44e98"],
+  [18.5, "#1a2459", "#7d4a8c", "#b59ce4", 0.82, "#6b6cbc", "#453f76", 0.78, 0.96, 0.55, "#463e80"],
+  [19.2, "#0f1a40", "#38467f", "#a9c0ff", 0.95, "#5a72b8", "#2a3866", 0.75, 1.0, 0.9, "#212e60"],
+  [24.0, "#0a1230", "#2a3c70", "#a9c0ff", 1.05, "#5670b8", "#26335e", 0.75, 1.0, 1.0, "#18244e"],
 ].map((k) => k.map((v) => (typeof v === "string" ? new THREE.Color(v) : v)));
 function skyAt(h) {
   let i = 0; while (h >= SKY[i + 1][0]) i++;
@@ -34,7 +38,7 @@ function sunDir(h) {
   return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 }
 function periodName(h) {
-  return h < 5.2 || h >= 19 ? "กลางคืน" : h < 7 ? "รุ่งเช้า" : h < 11 ? "ตอนเช้า" : h < 13 ? "กลางวัน" : h < 16.8 ? "ตอนบ่าย" : "ตอนเย็น";
+  return h < 5 || h >= 19 ? "กลางคืน" : h < 7 ? "เช้าตรู่" : h < 11 ? "ตอนเช้า" : h < 13 ? "กลางวัน" : h < 16 ? "ตอนบ่าย" : h < 17.8 ? "ใกล้เย็น" : "พลบค่ำ";
 }
 
 function glowTexture() {
@@ -60,7 +64,7 @@ const polaroidTexture = (name, img) => canvasTexture(256, 316, (x, w, h) => {
 });
 const loadImage = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
 
-export async function createScene(host, { wishes, clock, hour = null, onPick, onTime, getPhoto, headroom, onGrab, embed = false, onSlow }) {
+export async function createScene(host, { wishes, clock, hour = null, onPick, onTime, getPhoto, headroom, onGrab, embed = false, journey = false, footroom, side, onSlow }) { // journey = ฉากเต็มจอที่กล้องเดินตามการเลื่อนหน้า
   const small = Math.min(screen.width, screen.height) < 700;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -95,14 +99,14 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   });
 
   // ---- ท้องฟ้า ----
-  const skyU = { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, tint: { value: new THREE.Color() }, stars: { value: 0 }, time };
+  const skyU = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, tint: { value: new THREE.Color() }, stars: { value: 0 }, time };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: `varying vec3 d; uniform vec3 top, low, sun, tint; uniform float stars, time;
+    fragmentShader: `varying vec3 d; uniform vec3 top, mid, low, sun, tint; uniform float stars, time;
       float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       void main(){
-        vec3 v = normalize(d); float h = max(v.y, 0.); vec3 c = mix(low, top, 1. - pow(1. - h, 3.2));
+        vec3 v = normalize(d); float h = max(v.y, 0.); vec3 c = mix(mix(low, mid, smoothstep(0., .2, h)), top, smoothstep(.1, .62, h));
         float s = max(dot(v, sun), 0.);
         c += tint * (pow(s, 7.) * .22 + pow(s, 60.) * .35) * (1. - stars * .75);
         c += mix(tint * 5., vec3(1.5, 1.6, 1.9), stars) * smoothstep(mix(.9992, .9990, stars), mix(.9996, .9992, stars), s);
@@ -197,8 +201,8 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   const nowHour = () => (hour ?? ((clock() / 3.6e6 + 7) % 24));
   function applyTime() {
     if (off || paused) return;
-    const h = nowHour(), [, top, low, key, power, up, down, amb, lit, stars] = skyAt(h), dir = sunDir(h);
-    skyU.top.value.copy(top); skyU.low.value.copy(low); skyU.sun.value.copy(dir); skyU.tint.value.copy(key); skyU.stars.value = stars; scene.fog.color.copy(low);
+    const h = nowHour(), [, top, low, key, power, up, down, amb, lit, stars, mid] = skyAt(h), dir = sunDir(h);
+    skyU.top.value.copy(top); skyU.mid.value.copy(mid); skyU.low.value.copy(low); skyU.sun.value.copy(dir); skyU.tint.value.copy(key); skyU.stars.value = stars; scene.fog.color.copy(low);
     const hi = dir.clone(); hi.y = Math.max(hi.y, 0.3); sun.position.copy(hi.normalize().multiplyScalar(40)); sun.color.copy(key); sun.intensity = power * 1.1;
     hemi.color.copy(up); hemi.groundColor.copy(down); hemi.intensity = amb * (2.3 - stars * 0.9); lamp.value = lit;
     const glowing = 0.12 + lit * 0.88; emissive.Window.emissiveIntensity = 0.25 + lit * 1.5; emissive.LampGlass.emissiveIntensity = 0.2 + lit * 2.2; emissive.Bulb.emissiveIntensity = 0.35 + lit * 2.4;
@@ -208,7 +212,7 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
     snowU.tint.value.set("#ffffff").lerp(new THREE.Color("#c4d2f2"), stars * 0.6); for (const s of smoke) s.material.color.copy(low).lerp(new THREE.Color("#ffffff"), 0.45);
     envGround.material.color.copy(low).multiplyScalar(0.8); env?.dispose(); env = pmrem.fromScene(envScene, 0.02); for (const m of metals) { m.envMap = env.texture; m.envMapIntensity = 0.9 + lit * 1.6; m.needsUpdate = !m.userData.env; m.userData.env = true; }
     renderer.shadowMap.needsUpdate = true;
-    const mm = Math.floor(h * 60 + 1e-6); onTime?.(`${periodName(h)} เวลาไทย ${String(Math.floor(mm / 60)).padStart(2, "0")}:${String(mm % 60).padStart(2, "0")} น.`, stars < 0.5 && lit < 0.8);
+    const mm = Math.floor(h * 60 + 1e-6); onTime?.(`${periodName(h)} เวลาไทย ${String(Math.floor(mm / 60)).padStart(2, "0")}:${String(mm % 60).padStart(2, "0")} น.`, h > 6.7 && h < 17.15);
   }
 
   // ---- กล้อง ----
@@ -216,19 +220,28 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   if (embed) { Object.assign(controls, { enableZoom: false, minPolarAngle: 1.3, maxPolarAngle: 1.55 }); canvas.style.touchAction = "pan-y"; } // ปัดขึ้นลงยังเลื่อนหน้าเว็บได้
   let W = 1, H = 1;
   // เห็นทั้งต้น: ยอดหมวก (y 6.6) อยู่ใต้ข้อความด้านบน ฐานต้น (y -0.65) อยู่ขอบล่าง และกว้างพอเห็นทั้งพุ่ม
+  const free = () => Math.max(1, W - (side?.() ?? 0)); // ความกว้างที่ไม่โดนฟอร์มบัง
+  const wide = journey ? 5.6 : 6.1, needed = () => 7.25 / (1 - Math.min(((headroom?.() ?? 0) + (footroom?.() ?? 0)) / H, journey ? 0.6 : 0.4));
   const overview = () => {
-    const t = Math.tan((camera.fov * Math.PI) / 360), need = 7.25 / (1 - Math.min((headroom?.() ?? 0) / H, 0.4)), dist = clamp(Math.max(need, (6.1 * H) / W) / (2 * t), 9, 12);
-    return { y: dist * t - 0.65 - Math.max(0, 2 * dist * t - need) * 0.4, dist, phi: 1.47 };
+    const t = Math.tan((camera.fov * Math.PI) / 360), foot = (footroom?.() ?? 0) / H, need = needed(), dist = clamp(Math.max(need, (wide * H) / free()) / (2 * t), 9, 12);
+    return { y: dist * t * (1 - 2 * foot) - 0.65 - Math.max(0, 2 * dist * t - need) * 0.4, dist, phi: 1.47 };
   };
   const wrap = (a) => a - TAU * Math.round(a / TAU), sph = new THREE.Spherical(), v = new THREE.Vector3();
   let goal = null, turning = -1, selected = -1, opened = false, t0 = 0, idle = 0;
-  { const o = overview(); controls.target.set(0, o.y, 0); camera.position.setFromSphericalCoords(o.dist, o.phi, -0.22).add(controls.target); }
+  const place = () => { const o = overview(); controls.target.set(0, o.y, 0); camera.position.setFromSphericalCoords(o.dist, o.phi, -0.22).add(controls.target); };
   controls.addEventListener("start", () => { goal = null; idle = 0; controls.autoRotate = false; if (opened) onGrab?.(); });
+  // เส้นทางกล้องตามการเลื่อน: เห็นทั้งต้น > เข้าใกล้ของประดับ > ขึ้นไปหาหมวก > ถอยออกมาเห็นลานหิมะ
+  let want = 0, went = 0, eco = false;
+  const rest = () => {
+    const o = overview(); if (!journey || went < 0.001) return o;
+    const K = side?.() ? [[0, o.y, o.dist, o.phi], [0.4, o.y - 0.1, o.dist * 1.02, 1.5], [0.7, o.y, o.dist * 1.04, 1.36], [1, o.y + 0.1, o.dist * 1.06, 1.26]] : [[0, o.y, o.dist, o.phi], [0.32, 3, 7.2, 1.42], [0.64, 5.2, 5.8, 1.5], [1, 3.1, 9.8, 1.36]]; let i = 0; while (i < 2 && went > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], x = clamp((went - a[0]) / (b[0] - a[0])), s = x * x * (3 - 2 * x), at = (k) => a[k] + (b[k] - a[k]) * s; return { y: at(1), dist: at(2), phi: at(3) };
+  };
   function select(i) {
     if (selected >= 0) items[selected].big = 1; selected = i; idle = 0; controls.autoRotate = false;
-    if (i < 0) { goal = overview(); turning = -1; return; }
+    if (i < 0) { goal = rest(); turning = -1; return; }
     const o = items[i]; o.big = 1.18; wishes[i].lazy?.(); turning = i;
-    goal = { y: o.y - 0.3 * size, dist: o.r + Math.max(2.1, 3.7 * size) * Math.max(1, 0.8 / (W / H)) * (embed ? 1.35 : 1), phi: 1.5 };
+    goal = { y: o.y - 0.3 * size, dist: o.r + Math.max(2.1, 3.7 * size) * Math.max(1, 0.8 / (free() / H)) * (embed ? 1.35 : 1), phi: 1.5 };
   }
   let mine = 0;
   function add(w) { // แขวนชิ้นใหม่ระหว่างเปิดหน้าอยู่ ของตัวเองให้อยู่ด้านหน้าและหมุนไปหา
@@ -250,16 +263,17 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   canvas.addEventListener("pointerup", (e) => { if (!opened || !down || down[2] !== e.pointerId || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 9) return; const i = hit(e); if (i >= 0) onPick(i); });
   canvas.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && !e.buttons) canvas.style.cursor = opened && hit(e) >= 0 ? "pointer" : "grab"; });
 
-  function resize() { W = host.clientWidth || 1; H = host.clientHeight || 1; renderer.setSize(W, H); camera.aspect = W / H; camera.updateProjectionMatrix(); fairyU.px.value = (H * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360)) * 1.6; if (selected < 0) goal = overview(); }
-  host.prepend(canvas); let seen = true; new IntersectionObserver((e) => { seen = e.at(-1).isIntersecting; }).observe(host); resize(); new ResizeObserver(resize).observe(host); applyTime(); setInterval(applyTime, 60000);
+  function resize() { W = host.clientWidth || 1; H = host.clientHeight || 1; renderer.setSize(W, H); camera.aspect = W / H; if (journey) camera.fov = clamp((Math.atan(Math.max(needed(), (wide * H) / free()) / 23.4) * 360) / Math.PI, 46, 62); if (side) camera.setViewOffset(W, H, (W - free()) / 2, 0, W, H); camera.updateProjectionMatrix(); fairyU.px.value = (H * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360)) * 1.6; if (selected < 0) goal = rest(); }
+  host.prepend(canvas); let seen = true; new IntersectionObserver((e) => { seen = e.at(-1).isIntersecting; }).observe(host); resize(); place(); new ResizeObserver(resize).observe(host); applyTime(); setInterval(applyTime, 60000);
 
   const back = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; // เด้งนิดๆ ตอนโผล่
   let last = performance.now(), slow = 0, frames = 0, age = 0, drawn = 0, step = 0;
   function frame(ms) {
     if (off) return; requestAnimationFrame(frame); if (document.hidden || !seen || paused) { last = ms; return; } // เลื่อนพ้นจอแล้วไม่ต้องวาด
+    if (eco && ms - last < 45) return; // กำลังพิมพ์อยู่ วาดห่างลงให้แป้นพิมพ์ลื่น
     const raw = (ms - last) / 1000, dt = Math.min(raw, 0.05); last = ms; time.value += dt;
-    if (++frames > 20 && frames < 140) { slow += raw > 0.03; if (frames === 139 && slow > 60 && ratio > 1) { ratio = 1; renderer.setPixelRatio(1); resize(); } } // เครื่องช้าให้ลดความละเอียดเอง
-    if (onSlow && step < 2 && frames > 3 && raw < 1.5) { // วัดเป็นวินาที เครื่องยิ่งช้ายิ่งต้องรู้ผลเร็ว: 3 วิแรกลดความละเอียด อีก 5 วิยังไม่ไหวก็เลิกใช้ 3D
+    if (++frames > 20 && frames < 140 && !eco) { slow += raw > 0.03; if (frames === 139 && slow > 60 && ratio > 1) { ratio = 1; renderer.setPixelRatio(1); resize(); } } // เครื่องช้าให้ลดความละเอียดเอง
+    if (onSlow && step < 2 && frames > 3 && raw < 1.5 && !eco) { // วัดเป็นวินาที เครื่องยิ่งช้ายิ่งต้องรู้ผลเร็ว: 3 วิแรกลดความละเอียด อีก 5 วิยังไม่ไหวก็เลิกใช้ 3D
       age += raw; drawn++;
       if (!step && age > 3) { if (drawn / age < 26 && ratio > 1) { ratio = 1; renderer.setPixelRatio(1); resize(); } step = 1; age = drawn = 0; }
       else if (step && age > 5) { step = 2; if (drawn / age < 15) { off = true; canvas.remove(); renderer.dispose(); onSlow(); return; } }
@@ -272,8 +286,10 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
       if (turning >= 0) { const d = wrap(controls.getAzimuthalAngle() - items[turning].theta - tree.rotation.y); tree.rotation.y += d * ease; renderer.shadowMap.needsUpdate = true; if (Math.abs(d) < 0.002) turning = -1; }
       idle += dt; if (!calm && selected < 0 && idle > 5) controls.autoRotate = true;
     }
+    let spin = 0;
+    if (Math.abs(want - went) > 0.0003) { const d = (want - went) * (1 - Math.exp(-dt * 7)); went += d; if (selected < 0) { spin = d * TAU * 0.8; goal = rest(); idle = 0; controls.autoRotate = false; } }
     if (goal) {
-      sph.setFromVector3(v.copy(camera.position).sub(controls.target)); controls.target.y += (goal.y - controls.target.y) * ease; sph.radius += (goal.dist - sph.radius) * ease; sph.phi += (goal.phi - sph.phi) * ease;
+      const e = spin ? 1 - Math.exp(-dt * 9) : ease; sph.setFromVector3(v.copy(camera.position).sub(controls.target)); controls.target.y += (goal.y - controls.target.y) * e; sph.radius += (goal.dist - sph.radius) * e; sph.phi += (goal.phi - sph.phi) * e; sph.theta += spin;
       camera.position.setFromSpherical(sph).add(controls.target); if (Math.abs(goal.dist - sph.radius) + Math.abs(goal.y - controls.target.y) < 0.004) goal = null;
     }
     controls.update(dt); fill.position.copy(camera.position).add(v.set(0, 0.8, 0));
@@ -281,5 +297,5 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
-  return { select, add, pause(on) { paused = on; if (!on) { applyTime(); select(-1); } }, open() { opened = true; t0 = performance.now(); tree.visible = true; }, stats: () => ({ ...renderer.info.render, ratio, tree: tree.rotation.y, az: controls.getAzimuthalAngle(), selected, dist: controls.getDistance(), hatPx: Math.round(((1 - v.set(0, 6.6, 0).project(camera).y) / 2) * H) }), setHour(h) { hour = h; applyTime(); } };
+  return { select, add, scroll(p) { want = clamp(p); }, saver(on) { eco = on; }, refit: resize, pause(on) { paused = on; if (!on) { applyTime(); select(-1); } }, open() { opened = true; t0 = performance.now(); tree.visible = true; }, stats: () => ({ ...renderer.info.render, ratio, tree: tree.rotation.y, az: controls.getAzimuthalAngle(), selected, went, fov: camera.fov, dist: controls.getDistance(), hatPx: Math.round(((1 - v.set(0, 6.6, 0).project(camera).y) / 2) * H) }), setHour(h) { hour = h; applyTime(); } };
 }
