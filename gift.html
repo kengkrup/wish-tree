@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta property="og:title" content="มีของขวัญรอพี่บัณฑิตอยู่"><meta property="og:description" content="เปิดกล่องเพื่ออ่านคำอวยพรจากน้องๆ">
+<title>ของขวัญถึงพี่บัณฑิต</title><link rel="stylesheet" href="style.css">
+</head>
+<body class="giftpage">
+<main id="stage">
+  <div id="view"></div>
+  <header class="over">
+    <h1 id="title">กำลังหยิบของขวัญ…</h1>
+    <p id="lead" role="status"></p><p class="count" id="count" role="timer"></p>
+  </header>
+  <button class="box" id="box" hidden aria-label="เปิดกล่องของขวัญ">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <rect x="28" y="82" width="144" height="106" rx="6" fill="#b3263e"/><rect x="88" y="82" width="24" height="106" fill="#e5b04a"/>
+      <g class="lid"><rect x="18" y="58" width="164" height="32" rx="6" fill="#cf3a53"/><rect x="88" y="58" width="24" height="32" fill="#e5b04a"/>
+      <g id="cap" transform="translate(100 36)"></g></g>
+    </svg>
+  </button>
+  <p id="clock" hidden></p>
+</main>
+<aside id="panel" hidden aria-label="คำอวยพร">
+  <div class="bar"><h2 id="barTitle"></h2><button class="quiet" id="toggle" aria-expanded="true" aria-controls="scroll">ซ่อนรายการ</button></div>
+  <div id="scroll">
+    <div id="list"></div>
+    <article id="detail" tabindex="-1" hidden></article>
+  </div>
+  <nav id="nav" hidden aria-label="เลื่อนดูคำอวยพร"><button class="quiet" id="prev">ก่อนหน้า</button><button class="quiet" id="back">ดูทั้งต้น</button><button id="next">ถัดไป</button></nav>
+</aside>
+<dialog id="dlg" aria-label="รูปขนาดเต็ม"><img id="big" alt=""><button id="shut">ปิด</button></dialog>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+const token = hashParam("t"), admin = localStorage.getItem("wishAdmin"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let wishes = [], view, current = -1;
+const photos = new Map();
+const getPhoto = (id) => {
+  if (!photos.has(id)) photos.set(id, rpc("get_photo", { p_id: id, p_key: token }).then((p) => p || (admin && rpc("get_photo", { p_id: id, p_key: admin })))
+    .then((p) => { if (!p) throw new Error("no photo"); return p; }).catch((e) => { photos.delete(id); throw e; }));
+  return photos.get(id);
+};
+const DOTS = ["#c22a45", "#e2a93a", "#3f66b5", "#f1f4fb", "#1f7a58"]; // สีเดียวกับลูกบอลบนต้น
+
+function buildList() {
+  $("#barTitle").textContent = wishes.length ? `${wishes.length} คำอวยพร` : "ยังไม่มีคำอวยพร";
+  $("#list").replaceChildren(...wishes.map((w, i) => {
+    const pic = w.thumb ? el("img", { className: "pic", src: w.thumb, alt: "", loading: "lazy" }) : el("span", { className: "pic ballpic" });
+    if (!w.thumb) pic.style.setProperty("--c", w.photo ? "#c9d3e6" : DOTS[i % 5]);
+    return el("button", { className: "item", onclick: () => pick(i) }, pic, el("span", { className: "who" }, el("b", { textContent: w.author }), el("span", { className: "snip", textContent: w.message })));
+  }));
+}
+function pick(i) {
+  const w = wishes[i], d = $("#detail"); current = i; d.replaceChildren();
+  if (w.photo) {
+    const img = el("img", { alt: `รูปจาก ${w.author}`, src: w.thumb || "" }), b = el("button", { className: "photo", ariaLabel: `ดูรูปจาก ${w.author} ขนาดเต็ม`, disabled: true }, img); d.append(b);
+    getPhoto(w.id).then((p) => { img.src = p; b.disabled = false; b.onclick = () => { $("#big").src = p; $("#big").alt = img.alt; $("#dlg").showModal(); }; }).catch(() => { b.after(el("p", { className: "hint", textContent: "โหลดรูปเต็มไม่ได้ ลองแตะคำอวยพรนี้อีกครั้ง" })); });
+  }
+  d.append(el("p", { className: "text", textContent: w.message }), el("p", { className: "from", textContent: `จาก ${w.author}${w.everyone ? " ถึงพี่ทุกคน" : ""}` }));
+  $("#list").hidden = true; d.hidden = false; $("#nav").hidden = false; $("#barTitle").textContent = `${i + 1} จาก ${wishes.length}`; fold(false); $("#scroll").scrollTop = 0; d.focus({ preventScroll: true });
+  $("#list").children[i].classList.add("read"); view.select(i);
+}
+function overview() {
+  const i = current; current = -1; $("#detail").hidden = true; $("#nav").hidden = true; $("#list").hidden = false; $("#barTitle").textContent = `${wishes.length} คำอวยพร`; view.select(-1);
+  $("#list").children[i]?.focus({ preventScroll: true }); $("#list").children[i]?.scrollIntoView({ block: "center" });
+}
+function fold(f) { document.body.classList.toggle("folded", f); $("#toggle").textContent = f ? "แสดงรายการ" : "ซ่อนรายการ"; $("#toggle").setAttribute("aria-expanded", String(!f)); }
+$("#toggle").onclick = () => fold(!document.body.classList.contains("folded"));
+$("#prev").onclick = () => pick((current - 1 + wishes.length) % wishes.length); $("#next").onclick = () => pick((current + 1) % wishes.length); $("#back").onclick = overview;
+addEventListener("keydown", (e) => { if (current < 0 || $("#dlg").open) return; if (e.key === "Escape") overview(); if (e.key === "ArrowRight") $("#next").click(); if (e.key === "ArrowLeft") $("#prev").click(); });
+$("#shut").onclick = () => $("#dlg").close(); $("#dlg").onclick = (e) => { if (e.target === $("#dlg")) $("#dlg").close(); };
+
+// เครื่องที่เปิด 3D ไม่ได้ ใช้ต้นไม้ภาพวาดแทน รายการและการอ่านทำงานเหมือนกัน
+function flatView() {
+  document.body.classList.remove("day"); $("#clock").hidden = true; document.body.classList.add("flat"); const c = el("canvas", { className: "snow" }), svg = document.createElementNS(SVGNS, "svg"); svg.setAttribute("class", "tree"); $("#view").replaceChildren(c, svg); snow(c); let balls = [];
+  return {
+    open() { svg.classList.add("grow"); balls = drawTree(svg, wishes.length); balls.forEach((g, i) => { g.classList.add("new"); g.style.animationDelay = `${900 + Math.min(i * 70, 2500)}ms`; g.insertAdjacentHTML("afterbegin", '<circle r="15" fill="transparent"/>'); g.style.cursor = "pointer"; g.onclick = () => pick(i); }); },
+    select(i) { balls.forEach((g, k) => { g.classList.remove("new"); g.classList.toggle("on", k === i); }); },
+  };
+}
+async function makeView(d) {
+  const offset = new Date(d.now) - Date.now(), h = parseFloat(hashParam("h"));
+  try {
+    const { createScene } = await import("./gift3d.js");
+    return await createScene($("#view"), { wishes, getPhoto, onPick: pick, clock: () => Date.now() + offset, hour: h >= 0 && h < 24 ? h : null,
+      onTime: (label, day) => { $("#clock").textContent = label; $("#clock").hidden = false; document.body.classList.toggle("day", day); } });
+  } catch (e) { console.warn("ใช้ต้นไม้แบบ 2D แทน", e); return flatView(); }
+}
+function toss() {
+  for (let i = 0; i < 12; i++) {
+    const s = document.createElementNS(SVGNS, "svg"); s.setAttribute("viewBox", "-50 -22 100 70"); s.setAttribute("class", "toss"); s.innerHTML = CAP;
+    s.style.left = `${4 + i * 7.6}%`; s.style.setProperty("--r", `${(i % 2 ? 1 : -1) * (90 + i * 17)}deg`); s.style.animationDelay = `${(i * 5 % 7) * 90}ms`;
+    s.addEventListener("animationend", () => s.remove()); document.body.append(s);
+  }
+}
+async function start() {
+  const d = await rpc("get_gift", { p_token: token, p_admin: admin }); wishes = d.wishes;
+  $("#title").textContent = `ยินดีด้วยนะ ${d.name}`; $("#lead").textContent = "กำลังจัดฉากหิมะ…";
+  view = await makeView(d); $("#cap").innerHTML = CAP; $("#box").hidden = false;
+  if (!d.open) {
+    $("#lead").textContent = "น้องๆ กำลังเตรียมของขวัญ กลับมาเปิดที่ลิงก์เดิมได้เมื่อหมดเวลา"; $("#box").disabled = true;
+    countdown($("#count"), d.now, d.deadline, "เปิดได้ในอีก", () => setTimeout(() => location.reload(), 1500 + Math.random() * 2000)); return;
+  }
+  $("#lead").textContent = "แตะกล่องเพื่อเปิดของขวัญจากน้องๆ";
+  $("#box").onclick = () => {
+    $("#box").disabled = true; $("#box").classList.add("open");
+    setTimeout(() => {
+      $("#box").hidden = true; view.open(); toss(); buildList(); $("#panel").hidden = false; document.body.classList.add("opened");
+      $("#lead").textContent = wishes.length ? "ลากเพื่อหมุน แตะการ์ดเพื่ออ่าน" : "ยังไม่มีคำอวยพรบนต้นนี้";
+      setTimeout(() => $("#lead").classList.add("fade"), 9000);
+    }, calm ? 50 : 1000);
+  };
+}
+start().catch((x) => { $("#title").textContent = "เปิดของขวัญไม่ได้"; $("#lead").textContent = x.message; });
+</script>
+</body>
+</html>

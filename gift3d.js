@@ -1,0 +1,261 @@
+// ฉาก 3D ของหน้าของขวัญ โมเดลสร้างจาก blender/build_scene.py
+// แนวคิดต้นไม้แขวนโพลารอยด์ได้แรงบันดาลใจจาก github.com/gracetyy/christmas-tree (MIT, © 2025 gracetyy)
+import * as THREE from "./vendor/three-lite.js"; // three.js 0.188 (MIT) รวมเฉพาะส่วนที่ใช้
+const { GLTFLoader, OrbitControls, MeshoptDecoder } = THREE;
+
+const TAU = Math.PI * 2, Z0 = 0.75, Z1 = 6.15, R0 = 2.45;
+const radius = (y) => R0 * Math.max(0, 1 - (y - Z0) / (Z1 - Z0)) ** 0.92 + 0.06; // สูตรเดียวกับใน Blender
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// แสงตามชั่วโมงเวลาไทย (ปลายธันวาคม: ขึ้นราว 6:35 ตกราว 17:55)
+//  ชม.   ฟ้าบน    ขอบฟ้า   แสงหลัก  แรง  ฟ้าส่อง พื้นสะท้อน แรง ไฟ  ดาว  หมอก(ระยะเริ่ม)
+const SKY = [
+  [0.0, "#0a1230", "#2a3c70", "#a9c0ff", 1.05, "#5670b8", "#26335e", 0.75, 1.0, 1.0],
+  [5.2, "#0d1738", "#33457c", "#a9c0ff", 0.95, "#5670b8", "#2a3866", 0.75, 1.0, 0.9],
+  [6.1, "#41578f", "#e9a98f", "#ffb294", 0.7, "#8a93c4", "#6b6f98", 0.85, 0.75, 0.2],
+  [6.9, "#7ba3da", "#ffd9bd", "#ffcfa0", 2.4, "#c0d0f0", "#c4b6ba", 1.05, 0.18, 0],
+  [8.5, "#7fb0e8", "#f9e8d8", "#ffe2bd", 2.5, "#c3d9f7", "#c9c4cb", 0.95, 0, 0],
+  [12.0, "#5f9ee4", "#d6e8fa", "#fff1dc", 3.0, "#c4dcfa", "#cfd6e2", 1.0, 0, 0],
+  [15.8, "#6fa4e0", "#f3e6cf", "#ffe0b0", 2.7, "#c0d4f2", "#cbbfb8", 0.95, 0, 0],
+  [17.4, "#6b83c0", "#ffb681", "#ffa566", 2.1, "#a9b0dc", "#b08f92", 0.85, 0.35, 0],
+  [18.2, "#2c3b74", "#d8788a", "#e58fa0", 0.7, "#7f82bd", "#5b5680", 0.8, 0.85, 0.25],
+  [19.2, "#0f1a40", "#38467f", "#a9c0ff", 0.95, "#5a72b8", "#2a3866", 0.75, 1.0, 0.9],
+  [24.0, "#0a1230", "#2a3c70", "#a9c0ff", 1.05, "#5670b8", "#26335e", 0.75, 1.0, 1.0],
+].map((k) => k.map((v) => (typeof v === "string" ? new THREE.Color(v) : v)));
+function skyAt(h) {
+  let i = 0; while (h >= SKY[i + 1][0]) i++;
+  const a = SKY[i], b = SKY[i + 1], t = (h - a[0]) / (b[0] - a[0]);
+  return a.map((v, k) => (v.isColor ? v.clone().lerp(b[k], t) : v + (b[k] - v) * t));
+}
+function sunDir(h) {
+  const day = h > 6 && h < 18.3, t = day ? (h - 6) / 12.3 : 0;
+  const az = day ? -1.7 + t * 3.7 : -2.25, el = day ? 0.1 + Math.sin(t * Math.PI) * 0.78 : 0.5;
+  return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+}
+function periodName(h) {
+  return h < 5.2 || h >= 19 ? "กลางคืน" : h < 7 ? "รุ่งเช้า" : h < 11 ? "ตอนเช้า" : h < 13 ? "กลางวัน" : h < 16.8 ? "ตอนบ่าย" : "ตอนเย็น";
+}
+
+function glowTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(255,255,255,.42)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+function canvasTexture(w, h, draw) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function fitText(x, text, max) { let s = [...text]; while (s.length > 1 && x.measureText(s.join("") + (s.length < [...text].length ? "…" : "")).width > max) s.pop(); return s.join("") + (s.length < [...text].length ? "…" : ""); }
+const tagTexture = (name) => canvasTexture(256, 96, (x, w, h) => {
+  x.fillStyle = "#e5b04a"; x.beginPath(); x.roundRect(2, 2, w - 4, h - 4, 18); x.fill();
+  x.fillStyle = "#fffaf0"; x.beginPath(); x.roundRect(8, 8, w - 16, h - 16, 13); x.fill();
+  x.fillStyle = "#1b2742"; x.font = "500 42px Mali, Anuphan, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(fitText(x, name, w - 40), w / 2, h / 2 + 3);
+});
+const polaroidTexture = (name, img) => canvasTexture(256, 316, (x, w, h) => {
+  x.fillStyle = "#fffdf8"; x.fillRect(0, 0, w, h); x.fillStyle = "#c9d3e6"; x.fillRect(14, 14, 228, 228);
+  if (img) { const k = Math.max(228 / img.naturalWidth, 228 / img.naturalHeight), a = 228 / k; x.drawImage(img, (img.naturalWidth - a) / 2, (img.naturalHeight - a) / 2, a, a, 14, 14, 228, 228); }
+  x.fillStyle = "#1b2742"; x.font = "500 36px Mali, Anuphan, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(fitText(x, name, w - 36), w / 2, 280);
+});
+const loadImage = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
+
+export async function createScene(host, { wishes, clock, hour = null, onPick, onTime, getPhoto }) {
+  const small = Math.min(screen.width, screen.height) < 700;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+  let ratio = Math.min(devicePixelRatio, small ? 1.75 : 2); renderer.setPixelRatio(ratio);
+  const canvas = renderer.domElement; canvas.className = "scene"; canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "ต้นคริสต์มาสกลางหิมะ ลากเพื่อหมุนดูรอบต้น");
+
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 0.1, 600);
+  scene.fog = new THREE.Fog(0xffffff, 26, 150);
+  const [gltf] = await Promise.all([
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("assets/scene.glb"),
+    Promise.race([document.fonts?.load("500 36px Mali", "กA"), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}),
+  ]);
+  scene.add(gltf.scene);
+  const get = (n) => gltf.scene.getObjectByName(n), glow = glowTexture(), lamp = { value: 0 }, time = { value: 0 };
+
+  // ---- วัสดุ: ช่อง alpha ของสีเก็บแสงไฟที่อบมาจาก Blender ----
+  const emissive = {}, metals = [], done = new Set();
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material, far = o.name.startsWith("Mountains"), land = o.name.startsWith("Terrain");
+    o.receiveShadow = !far; o.castShadow = !far && !land && !["Window", "LampGlass", "Bulb"].includes(m.name);
+    if (done.has(m)) return; done.add(m);
+    if (["Window", "LampGlass", "Bulb"].includes(m.name)) { m.vertexColors = false; emissive[m.name] = m; return; }
+    if (m.name === "Metal") metals.push(m);
+    m.shadowSide = THREE.DoubleSide;
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uLamp = lamp;
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uLamp;")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#ifdef USE_COLOR_ALPHA\nfloat warm = vColor.a / max(.12, 1. - vColor.a);\ntotalEmissiveRadiance += diffuseColor.rgb * warm * uLamp * vec3(2.1, 1.12, .42);\n#endif");
+    };
+  });
+
+  // ---- ท้องฟ้า ----
+  const skyU = { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, tint: { value: new THREE.Color() }, stars: { value: 0 }, time };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+    vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: `varying vec3 d; uniform vec3 top, low, sun, tint; uniform float stars, time;
+      float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      void main(){
+        vec3 v = normalize(d); float h = max(v.y, 0.); vec3 c = mix(low, top, 1. - pow(1. - h, 3.2));
+        float s = max(dot(v, sun), 0.);
+        c += tint * (pow(s, 7.) * .22 + pow(s, 60.) * .35) * (1. - stars * .75);
+        c += mix(tint * 5., vec3(1.5, 1.6, 1.9), stars) * smoothstep(mix(.9992, .9990, stars), mix(.9996, .9992, stars), s);
+        if (stars > .01 && v.y > .02) {
+          vec3 g = floor(v * 95.), f = fract(v * 95.) - .5; float r = hash(g);
+          c += vec3(.85, .92, 1.) * step(.984, r) * smoothstep(.32, .05, length(f)) * stars * smoothstep(.02, .3, v.y) * (.55 + .45 * sin(time * (1. + r * 2.) + r * 90.)) * 1.3;
+        }
+        gl_FragColor = vec4(c, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+  scene.add(sky);
+  const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(sky.geometry, sky.material));
+  const envGround = new THREE.Mesh(new THREE.CircleGeometry(380, 24).rotateX(-Math.PI / 2).translate(0, -6, 0), new THREE.MeshBasicMaterial()); envScene.add(envGround);
+  let env = null;
+
+  const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); scene.add(sun, sun.target, hemi);
+  sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1536 : 2048); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 80 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035;
+  const fill = new THREE.PointLight("#ffcf94", 0, 9, 1.4); scene.add(fill); // ไฟนุ่มตามกล้อง ให้อ่านการ์ดตอนกลางคืนได้
+
+  // ---- แสงฟุ้งรอบดวงไฟ ----
+  const glowPoints = (list, size, color) => {
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(list, 3));
+    const m = new THREE.PointsMaterial({ map: glow, size, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); const p = new THREE.Points(g, m); p.frustumCulled = false; scene.add(p); return m;
+  };
+  const at = (n) => get(n).getWorldPosition(new THREE.Vector3()).toArray(); gltf.scene.updateMatrixWorld(true);
+  const halos = [[glowPoints([0, 1, 2, 3, 4, 5].flatMap((i) => at("LampPoint" + i)), 3.4, "#ffb765"), 0.6], [glowPoints(at("CabinLight"), 6, "#ff9d4a"), 0.32], [glowPoints(get("Fence").userData.bulbs, 0.42, "#ffc878"), 0.8]];
+
+  // ---- ต้นไม้ ----
+  const tree = get("Tree"); const deco = new THREE.Group(); tree.add(deco); tree.visible = false;
+  const helix = (turns, n, off, lift = 0.05) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1), y = 0.95 + 4.95 * (1 - (1 - t) ** 1.25), a = off + TAU * turns * t, r = radius(y) + lift; return new THREE.Vector3(Math.sin(a) * r, y - 0.05 * Math.sin(t * 90), Math.cos(a) * r); });
+  const brass = new THREE.MeshStandardMaterial({ color: "#e0a63c", metalness: 0.95, roughness: 0.28 }); metals.push(brass);
+  const garland = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helix(5.5, 260, 1.2, 0.02)), 520, 0.02, 5), brass); garland.castShadow = false; deco.add(garland);
+  const fairy = helix(8, small ? 300 : 420, 0, 0.06), fg = new THREE.BufferGeometry().setFromPoints(fairy);
+  const tones = ["#ffd58a", "#ffd58a", "#ffe9c4", "#ff8f7a", "#9fc4ff"].map((c) => new THREE.Color(c));
+  fg.setAttribute("color", new THREE.Float32BufferAttribute(fairy.flatMap((_, i) => tones[(i * 7) % 5].toArray()), 3)); fg.setAttribute("seed", new THREE.Float32BufferAttribute(fairy.map((_, i) => (i * 0.618) % 1), 1));
+  const fairyU = { map: { value: glow }, time, power: { value: 1 }, px: { value: 1 } };
+  const fairyPts = new THREE.Points(fg, new THREE.ShaderMaterial({
+    uniforms: fairyU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
+    vertexShader: "attribute float seed; varying vec3 c; uniform float time, power, px; void main(){ float t = .62 + .38 * sin(time * (.8 + seed * 1.6) + seed * 40.); c = color * t * power; vec4 p = modelViewMatrix * vec4(position, 1.); gl_PointSize = px * (.17 + .10 * power) / -p.z; gl_Position = projectionMatrix * p; }",
+    fragmentShader: "uniform sampler2D map; varying vec3 c; void main(){ float a = texture2D(map, gl_PointCoord).a; gl_FragColor = vec4(c * a * 1.5 + vec3(pow(a, 6.)) * .8, a); }",
+  })); deco.add(fairyPts);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: "#ffc86a", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); halo.position.set(0, 6.35, 0); halo.scale.setScalar(4.2); tree.add(halo);
+
+  // ---- คำอวยพรบนต้น ----
+  const n = wishes.length, size = clamp(Math.sqrt(33 / Math.max(n, 1)) * 0.95, 0.3, 1.12), few = n < 10, yA = few ? 2.3 : 1.7, yB = few ? 4.5 : 5.15, k2 = (radius(yB) / radius(yA)) ** 2;
+  const colors = ["#c22a45", "#e2a93a", "#3f66b5", "#f1f4fb", "#1f7a58"], balls = colors.map((c) => new THREE.MeshStandardMaterial({ color: c, metalness: c === "#f1f4fb" ? 0.35 : 0.6, roughness: 0.2, emissive: c, emissiveIntensity: 0 })); metals.push(...balls);
+  const gBall = new THREE.SphereGeometry(0.2, 28, 18), gCap = new THREE.CylinderGeometry(0.05, 0.06, 0.06, 12).translate(0, 0.215, 0), gTag = new THREE.PlaneGeometry(0.56, 0.21), gPol = new THREE.PlaneGeometry(0.64, 0.79), cards = [];
+  const cardMat = (map) => { const m = new THREE.MeshStandardMaterial({ map, roughness: 0.75, side: THREE.DoubleSide, emissive: "#fff3e0", emissiveMap: map, emissiveIntensity: 0 }); cards.push(m); return m; };
+  const items = wishes.map((w, i) => {
+    const f = (i + 0.5) / n, u = (1 - Math.sqrt(1 - f * (1 - k2))) / (1 - Math.sqrt(k2)), y = yA + (yB - yA) * u, theta = few ? (i - (n - 1) / 2) * 0.72 - 0.22 : i * 2.399963; // มีน้อยให้เรียงอยู่ด้านหน้า มีเยอะให้กระจายรอบต้น
+    const hang = new THREE.Group(), sway = new THREE.Group(); hang.add(sway);
+    if (w.photo) {
+      const mat = cardMat(polaroidTexture(w.author)); const p = new THREE.Mesh(gPol, mat); p.position.y = -0.3; p.castShadow = true; sway.add(p);
+      const setImg = async (src) => { const img = await loadImage(src), old = mat.map; mat.map = mat.emissiveMap = polaroidTexture(w.author, img); mat.needsUpdate = true; old.dispose(); };
+      if (w.thumb) setImg(w.thumb).catch(() => {}); else w.lazy = () => { w.lazy = null; getPhoto(w.id).then(setImg).catch(() => {}); };
+    } else {
+      const b = new THREE.Mesh(gBall, balls[i % 5]); b.castShadow = true; const t = new THREE.Mesh(gTag, cardMat(tagTexture(w.author))); t.position.set(0, -0.31, 0.03); sway.add(b, new THREE.Mesh(gCap, brass), t);
+    }
+    const r = radius(y - 0.5 * size) + (w.photo ? 0.17 : 0.17 * size + 0.05);
+    hang.position.set(Math.sin(theta) * r, y, Math.cos(theta) * r); hang.rotation.y = theta; hang.scale.setScalar(size); deco.add(hang);
+    return { hang, sway, theta, y, r, born: 0, big: 1 };
+  });
+  { // ลูกบอลเล็กเติมช่องว่าง แตะไม่ได้
+    const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 14, 10), new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.25 }), 110), M = new THREE.Matrix4(), c = new THREE.Color(); metals.push(m.material); let q = 0;
+    for (let i = 0; i < 900 && q < 110; i++) {
+      const v0 = new THREE.Vector3(), y = 0.95 + 4.8 * (1 - Math.sqrt((i * 0.7548776662) % 1)), a = i * 0.5698402910 * TAU * 3.1, r = radius(y) + 0.02, p = new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
+      if (items.some((o) => p.distanceTo(v0.copy(o.hang.position).setY(o.y - 0.24 * size)) < 0.6 * size)) continue; // เว้นที่ให้การ์ด
+      m.setMatrixAt(q, M.makeScale(...Array(3).fill(0.8 + (i % 5) * 0.12)).setPosition(p)); m.setColorAt(q++, c.set(colors[i % 4]));
+    }
+    m.count = q; deco.add(m);
+  }
+
+  // ---- หิมะตกเบาๆ + ควันปล่องไฟ ----
+  const flakes = small ? 950 : 1600, sg = new THREE.BufferGeometry(), sp = new Float32Array(flakes * 3), ss = new Float32Array(flakes);
+  for (let i = 0; i < flakes; i++) { sp.set([Math.random() * 44 - 22, Math.random() * 16, Math.random() * 44 - 22], i * 3); ss[i] = Math.random(); }
+  sg.setAttribute("position", new THREE.BufferAttribute(sp, 3)); sg.setAttribute("seed", new THREE.BufferAttribute(ss, 1));
+  const snowU = { map: { value: glow }, time, px: fairyU.px, tint: { value: new THREE.Color() } };
+  const snow = new THREE.Points(sg, new THREE.ShaderMaterial({ uniforms: snowU, transparent: true, depthWrite: false,
+    vertexShader: "attribute float seed; varying float a; uniform float time, px; void main(){ vec3 p = position; p.y = mod(p.y - time * (.42 + seed * .4), 16.) ; p.x += sin(time * .5 + seed * 60.) * .45; p.z += cos(time * .4 + seed * 80.) * .45; vec4 v = modelViewMatrix * vec4(p, 1.); a = smoothstep(.6, 2.5, -v.z) * smoothstep(16., 13., p.y); gl_PointSize = min(px * (.07 + seed * .07) / -v.z, 26.); gl_Position = projectionMatrix * v; }",
+    fragmentShader: "uniform sampler2D map; uniform vec3 tint; varying float a; void main(){ float g = smoothstep(.12, .7, texture2D(map, gl_PointCoord).a); gl_FragColor = vec4(tint, g * a * .95);\n#include <colorspace_fragment>\n}" }));
+  snow.frustumCulled = false; snow.visible = !calm; scene.add(snow);
+  const chimney = get("Chimney").getWorldPosition(new THREE.Vector3()), smoke = calm ? [] : Array.from({ length: 9 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity: 0 })); s.userData.t = i / 9; scene.add(s); return s; });
+
+  // ---- เวลา ----
+  const nowHour = () => (hour ?? ((clock() / 3.6e6 + 7) % 24));
+  function applyTime() {
+    const h = nowHour(), [, top, low, key, power, up, down, amb, lit, stars] = skyAt(h), dir = sunDir(h);
+    skyU.top.value.copy(top); skyU.low.value.copy(low); skyU.sun.value.copy(dir); skyU.tint.value.copy(key); skyU.stars.value = stars; scene.fog.color.copy(low);
+    const hi = dir.clone(); hi.y = Math.max(hi.y, 0.3); sun.position.copy(hi.normalize().multiplyScalar(40)); sun.color.copy(key); sun.intensity = power * 1.1;
+    hemi.color.copy(up); hemi.groundColor.copy(down); hemi.intensity = amb * (2.3 - stars * 0.9); lamp.value = lit;
+    const glowing = 0.12 + lit * 0.88; emissive.Window.emissiveIntensity = 0.25 + lit * 1.5; emissive.LampGlass.emissiveIntensity = 0.2 + lit * 2.2; emissive.Bulb.emissiveIntensity = 0.35 + lit * 2.4;
+    for (const [m, o] of halos) { m.opacity = o * lit; m.visible = lit > 0.02; }
+    fairyU.power.value = 0.55 + 0.45 * glowing; halo.material.opacity = 0.1 + 0.42 * lit; fill.intensity = 5 * lit;
+    for (const m of cards) m.emissiveIntensity = 0.22 + 0.2 * lit; for (const m of balls) m.emissiveIntensity = 0.32 * lit;
+    snowU.tint.value.set("#ffffff").lerp(new THREE.Color("#c4d2f2"), stars * 0.6); for (const s of smoke) s.material.color.copy(low).lerp(new THREE.Color("#ffffff"), 0.45);
+    envGround.material.color.copy(low).multiplyScalar(0.8); env?.dispose(); env = pmrem.fromScene(envScene, 0.02); for (const m of metals) { m.envMap = env.texture; m.envMapIntensity = 0.9 + lit * 1.6; m.needsUpdate = !m.userData.env; m.userData.env = true; }
+    renderer.shadowMap.needsUpdate = true;
+    const mm = Math.floor(h * 60 + 1e-6); onTime?.(`${periodName(h)} เวลาไทย ${String(Math.floor(mm / 60)).padStart(2, "0")}:${String(mm % 60).padStart(2, "0")} น.`, stars < 0.5 && lit < 0.8);
+  }
+
+  // ---- กล้อง ----
+  const controls = new OrbitControls(camera, canvas); Object.assign(controls, { enablePan: false, enableDamping: true, dampingFactor: 0.07, minPolarAngle: 0.75, maxPolarAngle: 1.66, minDistance: 2.4, maxDistance: 12, rotateSpeed: 0.7, autoRotateSpeed: 0.45 });
+  let W = 1, H = 1; const overview = () => ({ y: H < 560 ? 4.0 : 3.6, dist: clamp((H < 560 ? 11.2 : 10) * Math.max(1, 0.72 / (W / H)), 10, 12), phi: 1.47 });
+  const wrap = (a) => a - TAU * Math.round(a / TAU), sph = new THREE.Spherical(), v = new THREE.Vector3();
+  let goal = null, turning = -1, selected = -1, opened = false, t0 = 0, idle = 0;
+  { const o = overview(); controls.target.set(0, o.y, 0); camera.position.setFromSphericalCoords(o.dist, o.phi, -0.22).add(controls.target); }
+  controls.addEventListener("start", () => { goal = null; idle = 0; controls.autoRotate = false; });
+  function select(i) {
+    if (selected >= 0) items[selected].big = 1; selected = i; idle = 0; controls.autoRotate = false;
+    if (i < 0) { goal = overview(); turning = -1; return; }
+    const o = items[i]; o.big = 1.18; wishes[i].lazy?.(); turning = i;
+    goal = { y: o.y - 0.3 * size, dist: o.r + Math.max(2.1, 3.7 * size) * Math.max(1, 0.8 / (W / H)), phi: 1.5 };
+  }
+  // แตะใกล้ๆ ก็พอ เลือกชิ้นที่หันหาเราและใกล้นิ้วที่สุด
+  let down = null; canvas.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY, e.pointerId]; });
+  const hit = (e) => {
+    const b = canvas.getBoundingClientRect(); let best = -1, near = Infinity;
+    items.forEach((o, i) => {
+      if (!o.born) return; o.hang.getWorldPosition(v); const a = o.theta + tree.rotation.y; if ((camera.position.x - v.x) * Math.sin(a) + (camera.position.z - v.z) * Math.cos(a) < 0.15) return;
+      const dist = camera.position.distanceTo(v), px = (size * 0.42 * H) / (dist * 2 * Math.tan((camera.fov * Math.PI) / 360)); v.y -= 0.2 * size; v.project(camera);
+      const d = Math.hypot(((v.x + 1) / 2) * W + b.left - e.clientX, ((1 - v.y) / 2) * H + b.top - e.clientY); if (d < Math.max(24, px) && d + dist * 4 < near) { near = d + dist * 4; best = i; }
+    }); return best;
+  };
+  canvas.addEventListener("pointerup", (e) => { if (!opened || !down || down[2] !== e.pointerId || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 9) return; const i = hit(e); if (i >= 0) onPick(i); });
+  canvas.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && !e.buttons) canvas.style.cursor = opened && hit(e) >= 0 ? "pointer" : "grab"; });
+
+  function resize() { W = host.clientWidth || 1; H = host.clientHeight || 1; renderer.setSize(W, H); camera.aspect = W / H; camera.updateProjectionMatrix(); fairyU.px.value = (H * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360)) * 1.6; if (selected < 0) goal = overview(); }
+  host.prepend(canvas); resize(); new ResizeObserver(resize).observe(host); applyTime(); setInterval(applyTime, 60000);
+
+  const back = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; // เด้งนิดๆ ตอนโผล่
+  let last = performance.now(), slow = 0, frames = 0;
+  function frame(ms) {
+    requestAnimationFrame(frame); if (document.hidden) { last = ms; return; }
+    const raw = (ms - last) / 1000, dt = Math.min(raw, 0.05); last = ms; time.value += dt;
+    if (++frames > 20 && frames < 140) { slow += raw > 0.03; if (frames === 139 && slow > 60 && ratio > 1) { ratio = 1; renderer.setPixelRatio(1); resize(); } } // เครื่องช้าให้ลดความละเอียดเอง
+    const ease = calm ? 1 : 1 - Math.exp(-dt * 3.4);
+    if (opened) {
+      const t = calm ? 99 : (ms - t0) / 1000, g = clamp(t / 1.5); tree.scale.setScalar(Math.max(0.001, back(g)));
+      items.forEach((o, i) => { const q = clamp((t - 1.2 - Math.min(i * 0.06, 2.4) * (n > 40 ? 40 / n : 1)) / 0.55); o.born = q; const s = o.hang.scale.x + (size * o.big * back(q) - o.hang.scale.x) * (q < 1 ? 1 : ease); o.hang.scale.setScalar(Math.max(0.001, s)); if (!calm) o.sway.rotation.z = Math.sin(time.value * 1.1 + i * 1.7) * 0.05; });
+      if (t < 4.5) renderer.shadowMap.needsUpdate = true;
+      if (turning >= 0) { const d = wrap(controls.getAzimuthalAngle() - items[turning].theta - tree.rotation.y); tree.rotation.y += d * ease; renderer.shadowMap.needsUpdate = true; if (Math.abs(d) < 0.002) turning = -1; }
+      idle += dt; if (!calm && selected < 0 && idle > 5) controls.autoRotate = true;
+    }
+    if (goal) {
+      sph.setFromVector3(v.copy(camera.position).sub(controls.target)); controls.target.y += (goal.y - controls.target.y) * ease; sph.radius += (goal.dist - sph.radius) * ease; sph.phi += (goal.phi - sph.phi) * ease;
+      camera.position.setFromSpherical(sph).add(controls.target); if (Math.abs(goal.dist - sph.radius) + Math.abs(goal.y - controls.target.y) < 0.004) goal = null;
+    }
+    controls.update(dt); fill.position.copy(camera.position).add(v.set(0, 0.8, 0));
+    for (const s of smoke) { const t = (s.userData.t = (s.userData.t + dt * 0.07) % 1); s.position.set(chimney.x + Math.sin(t * 5) * 0.3 + t * 1.3, chimney.y + t * 3.6, chimney.z); s.scale.setScalar(0.5 + t * 1.9); s.material.opacity = 0.3 * Math.sin(Math.PI * Math.min(1, t * 1.15)); }
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+  return { select, open() { opened = true; t0 = performance.now(); tree.visible = true; }, stats: () => ({ ...renderer.info.render, ratio, tree: tree.rotation.y, az: controls.getAzimuthalAngle(), selected }), setHour(h) { hour = h; applyTime(); } };
+}
