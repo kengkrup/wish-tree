@@ -193,10 +193,10 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   const chimney = get("Chimney").getWorldPosition(new THREE.Vector3()), smoke = calm ? [] : Array.from({ length: 9 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity: 0 })); s.userData.t = i / 9; scene.add(s); return s; });
 
   // ---- เวลา ----
-  let off = false; // เลิกวาดเพราะเครื่องไม่ไหว
+  let off = false, paused = false; // off = เลิกวาดเพราะเครื่องไม่ไหว, paused = คนดูสลับไปแบบ 2D
   const nowHour = () => (hour ?? ((clock() / 3.6e6 + 7) % 24));
   function applyTime() {
-    if (off) return;
+    if (off || paused) return;
     const h = nowHour(), [, top, low, key, power, up, down, amb, lit, stars] = skyAt(h), dir = sunDir(h);
     skyU.top.value.copy(top); skyU.low.value.copy(low); skyU.sun.value.copy(dir); skyU.tint.value.copy(key); skyU.stars.value = stars; scene.fog.color.copy(low);
     const hi = dir.clone(); hi.y = Math.max(hi.y, 0.3); sun.position.copy(hi.normalize().multiplyScalar(40)); sun.color.copy(key); sun.intensity = power * 1.1;
@@ -256,7 +256,7 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   const back = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; // เด้งนิดๆ ตอนโผล่
   let last = performance.now(), slow = 0, frames = 0, age = 0, drawn = 0, step = 0;
   function frame(ms) {
-    if (off) return; requestAnimationFrame(frame); if (document.hidden || !seen) { last = ms; return; } // เลื่อนพ้นจอแล้วไม่ต้องวาด
+    if (off) return; requestAnimationFrame(frame); if (document.hidden || !seen || paused) { last = ms; return; } // เลื่อนพ้นจอแล้วไม่ต้องวาด
     const raw = (ms - last) / 1000, dt = Math.min(raw, 0.05); last = ms; time.value += dt;
     if (++frames > 20 && frames < 140) { slow += raw > 0.03; if (frames === 139 && slow > 60 && ratio > 1) { ratio = 1; renderer.setPixelRatio(1); resize(); } } // เครื่องช้าให้ลดความละเอียดเอง
     if (onSlow && step < 2 && frames > 3 && raw < 1.5) { // วัดเป็นวินาที เครื่องยิ่งช้ายิ่งต้องรู้ผลเร็ว: 3 วิแรกลดความละเอียด อีก 5 วิยังไม่ไหวก็เลิกใช้ 3D
@@ -281,5 +281,5 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
-  return { select, add, open() { opened = true; t0 = performance.now(); tree.visible = true; }, stats: () => ({ ...renderer.info.render, ratio, tree: tree.rotation.y, az: controls.getAzimuthalAngle(), selected, dist: controls.getDistance(), hatPx: Math.round(((1 - v.set(0, 6.6, 0).project(camera).y) / 2) * H) }), setHour(h) { hour = h; applyTime(); } };
+  return { select, add, pause(on) { paused = on; if (!on) { applyTime(); select(-1); } }, open() { opened = true; t0 = performance.now(); tree.visible = true; }, stats: () => ({ ...renderer.info.render, ratio, tree: tree.rotation.y, az: controls.getAzimuthalAngle(), selected, dist: controls.getDistance(), hatPx: Math.round(((1 - v.set(0, 6.6, 0).project(camera).y) / 2) * H) }), setHour(h) { hour = h; applyTime(); } };
 }

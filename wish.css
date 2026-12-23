@@ -18,6 +18,15 @@
 @keyframes lamp { 50% { opacity: .4; } }
 .flat2 .tag { font: 500 10px Mali, Anuphan, sans-serif; fill: var(--ink); }
 .wishpage #clock { bottom: 28px; z-index: 2; }
+.wishpage #view:not(.ready) .scene { display: none !important; } /* three.js ใส่ display: block ไว้ในตัว canvas */
+/* ปุ่มสลับ 3D/2D เห็นเล็ก แต่พื้นที่แตะสูง 44px */
+#swap { position: absolute; z-index: 2; right: 12px; bottom: 20px; display: grid; place-items: center; min-height: 44px; padding: 0; background: none; border: 0; }
+#swap > span { display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: rgb(12 22 46 / .62); }
+#swap i { min-width: 28px; padding: 1px 5px; border-radius: 5px; font: 500 .76rem/1.6 Anuphan, sans-serif; color: #dbe4f7; }
+#swap i.on { background: #fff; color: var(--ink); }
+#swap:hover > span { background: rgb(12 22 46 / .85); }
+#swap:disabled { opacity: 1; }
+#swap:disabled i.on { animation: lamp 1.2s ease-in-out infinite; }
 .wishpage .over { z-index: 2; padding-bottom: 44px; background: linear-gradient(rgb(12 22 46 / .82), rgb(12 22 46 / .55) 60%, transparent); }
 .wishpage.day .over { background: linear-gradient(rgb(255 255 255 / .82), rgb(255 255 255 / .55) 60%, transparent); }
 .wishpage main { position: relative; z-index: 3; max-width: 620px; margin: -18px auto 0; padding: 20px 16px calc(48px + env(safe-area-inset-bottom)); background: var(--snow); border-radius: 18px 18px 0 0; }
@@ -61,5 +70,6 @@
   .wishpage #stage { position: sticky; top: 0; height: 100vh; max-height: none; }
   .wishpage main { width: 100%; margin: 0; padding: 32px 28px 48px; border-radius: 0; }
   .wishpage #clock { bottom: 14px; }
+  #swap { bottom: 6px; }
 }
 @media (max-height: 480px) and (max-width: 959px) { .wishpage #stage { height: 86vh; height: 86svh; min-height: 260px; } .flat2 .tree2 { inset: 60px 0 22px; height: calc(100% - 82px); } }
