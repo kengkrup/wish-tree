@@ -56,7 +56,7 @@ async function go3d(count) {
   const c = navigator.connection || {};
   if (hashParam("flat") !== null || c.saveData || /2g/.test(c.effectiveType || "") || (navigator.deviceMemory || 8) <= 2) { use2d(); return; }
   try {
-    const { createScene } = await import("./gift3d.js?v=2");
+    const { createScene } = await import("./gift3d.js?v=3");
     const v = await createScene($("#view"), {
       wishes: Array.from({ length: Math.min(count, LIMIT) }, () => ({ blank: true })), embed: true, clock: () => Date.now() + clockOffset, hour: forceHour >= 0 && forceHour < 24 ? forceHour : null,
       headroom: () => $(".over").offsetHeight - 30, onPick: (i) => { v.select(i); goHome(); }, onSlow: use2d,
@@ -98,12 +98,11 @@ $("#chips").onchange = (e) => { // "ทุกคน" กับรายชื่
   else if (e.target.checked) all.checked = false;
   $("#err").textContent = ""; paint();
 };
-const toNames = () => targets().map((b) => b.dataset.name || "บัณฑิตทุกคน").join(", ");
 function paint() {
   const name = $("#author").value.trim(), text = $("#message").value.trim(), n = targets().length;
   $("#preview").hidden = !(photo || (name && text)); $("#pol").hidden = !photo; $("#bau").hidden = !!photo; if (photo) $("#thumb").src = photo.thumb || photo.full;
   for (const c of document.querySelectorAll(".gift-card figcaption")) c.textContent = name || "ชื่อของคุณ";
-  $("#pText").textContent = text || "คำอวยพรของคุณ"; $("#pFrom").textContent = `จาก ${name || "…"}${n ? ` ถึง ${toNames()}` : ""}`;
+  $("#pText").textContent = text || "คำอวยพรของคุณ"; $("#pFrom").textContent = `จาก ${name || "…"}${boxes()[0]?.checked ? " ถึงบัณฑิตทุกคน" : ""}`;
   if (!sending) $("#send").textContent = n > 1 ? `แขวนคำอวยพร ${n} ใบ` : "แขวนคำอวยพร";
 }
 // จำร่างไว้ในเครื่อง เผื่อ LINE ปิดหน้าไปก่อนส่ง

@@ -254,12 +254,16 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   host.prepend(canvas); let seen = true; new IntersectionObserver((e) => { seen = e.at(-1).isIntersecting; }).observe(host); resize(); new ResizeObserver(resize).observe(host); applyTime(); setInterval(applyTime, 60000);
 
   const back = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; // เด้งนิดๆ ตอนโผล่
-  let last = performance.now(), slow = 0, crawl = 0, frames = 0;
+  let last = performance.now(), slow = 0, frames = 0, age = 0, drawn = 0, step = 0;
   function frame(ms) {
     if (off) return; requestAnimationFrame(frame); if (document.hidden || !seen) { last = ms; return; } // เลื่อนพ้นจอแล้วไม่ต้องวาด
     const raw = (ms - last) / 1000, dt = Math.min(raw, 0.05); last = ms; time.value += dt;
     if (++frames > 20 && frames < 140) { slow += raw > 0.03; if (frames === 139 && slow > 60 && ratio > 1) { ratio = 1; renderer.setPixelRatio(1); resize(); } } // เครื่องช้าให้ลดความละเอียดเอง
-    if (onSlow && frames > 160 && frames <= 280) { crawl += raw > 0.055 && raw < 0.5; if (frames === 280 && crawl > 60) { off = true; canvas.remove(); renderer.dispose(); onSlow(); return; } }
+    if (onSlow && step < 2 && frames > 3 && raw < 1.5) { // วัดเป็นวินาที เครื่องยิ่งช้ายิ่งต้องรู้ผลเร็ว: 3 วิแรกลดความละเอียด อีก 5 วิยังไม่ไหวก็เลิกใช้ 3D
+      age += raw; drawn++;
+      if (!step && age > 3) { if (drawn / age < 26 && ratio > 1) { ratio = 1; renderer.setPixelRatio(1); resize(); } step = 1; age = drawn = 0; }
+      else if (step && age > 5) { step = 2; if (drawn / age < 15) { off = true; canvas.remove(); renderer.dispose(); onSlow(); return; } }
+    }
     const ease = calm ? 1 : 1 - Math.exp(-dt * 3.4);
     if (opened) {
       const t = calm ? 99 : (ms - t0) / 1000, g = clamp(t / 1.5); tree.scale.setScalar(Math.max(0.001, back(g)));
