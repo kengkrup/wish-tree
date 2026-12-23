@@ -46,6 +46,7 @@
 .note { width: 100%; }
 .note { display: grid; gap: 8px; justify-items: center; outline: 0; }
 .note h2 { font-size: 1.2rem; }
+.note p { text-wrap: balance; }
 .wishpage #view .scene { position: absolute; inset: 0; z-index: 1; animation: show .8s both; }
 @keyframes show { from { opacity: 0; } }
 .wishpage #view.ready .flat2 { visibility: hidden; transition: visibility 0s .9s; }
@@ -59,7 +60,10 @@
 .flat2::before { content: ""; position: absolute; inset: auto 0 0; height: var(--foot, 200px); background: var(--near); }
 .flat2 .back { height: calc(100% - var(--foot, 200px) + 96px); transform: scale(calc(1 + var(--p, 0) * .14)); transform-origin: 50% 100%; }
 .flat2 .tree2 { inset: var(--head, 92px) 0 auto; height: calc(100% - var(--head, 92px) - var(--foot, 200px) + 26px); overflow: visible; transform: scale(calc(1 + var(--p, 0) * .5)); transform-origin: 50% 30%; }
-.flat2 .lamp { animation: lamp 3s ease-in-out infinite; }
+.flat2 .lamp { r: 3.6px; stroke: #ffe39a; stroke-width: 9; stroke-opacity: .34; animation: lamp 3s ease-in-out infinite; }
+.flat2 .lamp.out { r: 2.2px; opacity: .3; stroke-width: 0; animation: none; }
+.flat2 .lamp.fresh { animation: lamp 3s ease-in-out infinite, ignite .8s backwards; }
+@keyframes ignite { from { opacity: .3; r: 2.2px; stroke-width: 0; } 50% { opacity: 1; r: 5px; stroke-width: 16; } }
 .flat2 .glow { animation: lamp 4s ease-in-out infinite; }
 .day .flat2 .glow { opacity: .5; animation: none; }
 @keyframes lamp { 50% { opacity: .4; } }
@@ -70,6 +74,7 @@
 #swap > span { display: flex; gap: 2px; padding: 2px; border-radius: 999px; }
 #swap i { min-width: 28px; padding: 1px 5px; border-radius: 999px; font: 500 .76rem/1.6 Anuphan, sans-serif; }
 #swap i.on { background: #fff; color: var(--ink); }
+.day #swap i.on { background: var(--ink); color: #fff; }
 #swap:disabled { opacity: 1; }
 #swap:disabled i.on { animation: lamp 1.2s ease-in-out infinite; }
 .wishpage .over { position: static; padding-bottom: 44px; color: var(--g-ink); background: linear-gradient(var(--g-over), transparent); }

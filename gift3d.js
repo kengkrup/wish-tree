@@ -64,7 +64,7 @@ const polaroidTexture = (name, img) => canvasTexture(256, 316, (x, w, h) => {
 });
 const loadImage = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
 
-export async function createScene(host, { wishes, clock, hour = null, onPick, onTime, getPhoto, headroom, onGrab, embed = false, journey = false, footroom, side, onSlow }) { // journey = ฉากเต็มจอที่กล้องเดินตามการเลื่อนหน้า
+export async function createScene(host, { wishes, clock, hour = null, onPick, onTime, getPhoto, headroom, onGrab, embed = false, journey = false, footroom, side, light = null, onSlow }) { // journey = ฉากเต็มจอที่กล้องเดินตามการเลื่อนหน้า, light = ไฟบนต้นติดถึงไหน 0-1 (null = ติดหมดตลอด)
   const small = Math.min(screen.width, screen.height) < 700;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -79,7 +79,7 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
     Promise.race([document.fonts?.load("500 36px Mali", "กA"), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}),
   ]);
   scene.add(gltf.scene);
-  const get = (n) => gltf.scene.getObjectByName(n), glow = glowTexture(), lamp = { value: 0 }, time = { value: 0 };
+  const get = (n) => gltf.scene.getObjectByName(n), glow = glowTexture(), lamp = { value: 0 }, time = { value: 0 }, on = { value: light === null ? 2 : 0 }, wave = { value: -1 }; // on = ไฟติดถึงไหน, wave = หัวคลื่นแสง
 
   // ---- วัสดุ: ช่อง alpha ของสีเก็บแสงไฟที่อบมาจาก Blender ----
   const emissive = {}, metals = [], done = new Set();
@@ -95,6 +95,11 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
       s.uniforms.uLamp = lamp;
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uLamp;")
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n#ifdef USE_COLOR_ALPHA\nfloat warm = vColor.a / max(.12, 1. - vColor.a);\ntotalEmissiveRadiance += diffuseColor.rgb * warm * uLamp * vec3(2.1, 1.12, .42);\n#endif");
+      if (m.name !== "Foliage" || light === null) return; // ใบไม้รอบไฟที่ติดแล้วจะอุ่นสว่างตามไปด้วย
+      s.uniforms.uOn = on; s.uniforms.uWave = wave;
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying float vH;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvH = (modelMatrix * vec4(transformed, 1.)).y;");
+      s.fragmentShader = s.fragmentShader.replace("uniform float uLamp;", "uniform float uLamp, uOn, uWave;\nvarying float vH;")
+        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nfloat up = 1. - pow(1. - clamp((vH - .95) / 4.95, 0., 1.), .8), near = exp(-pow((up - uWave) * 9., 2.));\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.7, 1.15, .6) * smoothstep(-.1, .02, uOn - up) * (.1 + .62 * uLamp + near * (.4 + .8 * uLamp));");
     };
   });
 
@@ -143,14 +148,30 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   const garland = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helix(5.5, 260, 1.2, 0.02)), 520, 0.02, 5), brass); garland.castShadow = false; deco.add(garland);
   const fairy = helix(8, small ? 300 : 420, 0, 0.06), fg = new THREE.BufferGeometry().setFromPoints(fairy);
   const tones = ["#ffd58a", "#ffd58a", "#ffe9c4", "#ff8f7a", "#9fc4ff"].map((c) => new THREE.Color(c));
-  fg.setAttribute("color", new THREE.Float32BufferAttribute(fairy.flatMap((_, i) => tones[(i * 7) % 5].toArray()), 3)); fg.setAttribute("seed", new THREE.Float32BufferAttribute(fairy.map((_, i) => (i * 0.618) % 1), 1));
-  const fairyU = { map: { value: glow }, time, power: { value: 1 }, px: { value: 1 } };
+  fg.setAttribute("color", new THREE.Float32BufferAttribute(fairy.flatMap((_, i) => tones[(i * 7) % 5].toArray()), 3)); fg.setAttribute("seed", new THREE.Float32BufferAttribute(fairy.map((_, i) => (i * 0.618) % 1), 1)); fg.setAttribute("order", new THREE.Float32BufferAttribute(fairy.map((_, i) => i / (fairy.length - 1)), 1)); // order = 0 โคน ถึง 1 ยอด
+  const fairyU = { map: { value: glow }, time, power: { value: 1 }, px: { value: 1 }, on, wave };
   const fairyPts = new THREE.Points(fg, new THREE.ShaderMaterial({
     uniforms: fairyU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
-    vertexShader: "attribute float seed; varying vec3 c; uniform float time, power, px; void main(){ float t = .62 + .38 * sin(time * (.8 + seed * 1.6) + seed * 40.); c = color * t * power; vec4 p = modelViewMatrix * vec4(position, 1.); gl_PointSize = px * (.17 + .10 * power) / -p.z; gl_Position = projectionMatrix * p; }",
-    fragmentShader: "uniform sampler2D map; varying vec3 c; void main(){ float a = texture2D(map, gl_PointCoord).a; gl_FragColor = vec4(c * a * 1.5 + vec3(pow(a, 6.)) * .8, a); }",
+    vertexShader: `attribute float seed, order; varying vec3 c; varying float k; uniform float time, power, px, on, wave; void main(){ float t = .62 + .38 * sin(time * (.8 + seed * 1.6) + seed * 40.), w = exp(-pow((order - wave) * 15., 2.)); k = smoothstep(-.03, 0., on - order); w *= k; c = color * (t * power * mix(.1, 1., k) + w * 1.5); vec4 p = modelViewMatrix * vec4(position, 1.); gl_PointSize = px * ${light === null ? "1." : "1.3"} * (.17 + .10 * power) * mix(.5, 1., k) * (1. + w * .8) / -p.z; gl_Position = projectionMatrix * p; }`,
+    fragmentShader: "uniform sampler2D map; varying vec3 c; varying float k; void main(){ float a = texture2D(map, gl_PointCoord).a; gl_FragColor = vec4(c * a * 1.5 + vec3(pow(a, 6.)) * .8 * k, a); }",
   })); deco.add(fairyPts);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: "#ffc86a", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); halo.position.set(0, 6.35, 0); halo.scale.setScalar(4.2); tree.add(halo);
+  // ไฟไล่ติดจากโคนขึ้นไปถึงระดับ light ถึงยอดเมื่อไรหมวกจะเปล่งแสง
+  const fl = { run: false, from: 0, to: 0, t: 0, wait: 0, secs: 1, crown: 0, burst: 0, base: 0.5 };
+  function glowTo(level, wait = 0) {
+    if (light === null) return; const now = Math.min(1, fairyU.on.value); light = clamp(level);
+    Object.assign(fl, { run: true, from: now, to: light, t: 0, wait, secs: 1.2 + 2.6 * light }); if (calm) { fairyU.on.value = light; fl.run = false; }
+  }
+  function stepLights(dt) {
+    if (light === null) return;
+    if (fl.run) {
+      fl.t += dt; const x = clamp((fl.t - fl.wait) / fl.secs), head = Math.max(fl.to, fl.from) * x; // head = หัวคลื่นแสงที่วิ่งขึ้นต้น
+      fairyU.wave.value = x > 0 && x < 1 ? head : -1; fairyU.on.value = fl.to >= fl.from ? Math.max(fl.from, Math.min(fl.to, head)) : fl.from + (fl.to - fl.from) * x; if (x >= 1) fl.run = false;
+    }
+    const full = fairyU.on.value > 0.999; if (full && fl.crown < 0.02) fl.burst = 1;
+    fl.crown += ((full ? 1 : 0) - fl.crown) * (calm ? 1 : 1 - Math.exp(-dt * 2.2)); fl.burst *= Math.exp(-dt * 1.3);
+    halo.material.opacity = fl.base * (0.2 + 0.8 * fl.crown) + 0.25 * fl.crown + 0.3 * fl.burst; halo.scale.setScalar(4.2 * (1 + 0.2 * fl.crown + 0.7 * fl.burst));
+  }
 
   // ---- คำอวยพรบนต้น ----
   const n = wishes.length, size = clamp(Math.sqrt(33 / Math.max(n, 1)) * 0.95, 0.3, 1.12), few = n < 10, yA = few ? 2.3 : clamp(1.28 + 0.72 * size, 1.6, 2.1), yB = few ? 4.5 : 5.15, k2 = (radius(yB) / radius(yA)) ** 2;
@@ -207,7 +228,7 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
     hemi.color.copy(up); hemi.groundColor.copy(down); hemi.intensity = amb * (2.3 - stars * 0.9); lamp.value = lit;
     const glowing = 0.12 + lit * 0.88; emissive.Window.emissiveIntensity = 0.25 + lit * 1.5; emissive.LampGlass.emissiveIntensity = 0.2 + lit * 2.2; emissive.Bulb.emissiveIntensity = 0.35 + lit * 2.4;
     for (const [m, o] of halos) { m.opacity = o * lit; m.visible = lit > 0.02; }
-    fairyU.power.value = 0.55 + 0.45 * glowing; halo.material.opacity = 0.1 + 0.42 * lit; fill.intensity = 5 * lit;
+    fairyU.power.value = 0.55 + 0.45 * glowing; halo.material.opacity = fl.base = 0.1 + 0.42 * lit; fill.intensity = 5 * lit;
     for (const m of cards) m.emissiveIntensity = 0.22 + 0.2 * lit; for (const m of balls) m.emissiveIntensity = 0.32 * lit;
     snowU.tint.value.set("#ffffff").lerp(new THREE.Color("#c4d2f2"), stars * 0.6); for (const s of smoke) s.material.color.copy(low).lerp(new THREE.Color("#ffffff"), 0.45);
     envGround.material.color.copy(low).multiplyScalar(0.8); env?.dispose(); env = pmrem.fromScene(envScene, 0.02); for (const m of metals) { m.envMap = env.texture; m.envMapIntensity = 0.9 + lit * 1.6; m.needsUpdate = !m.userData.env; m.userData.env = true; }
@@ -271,7 +292,7 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   function frame(ms) {
     if (off) return; requestAnimationFrame(frame); if (document.hidden || !seen || paused) { last = ms; return; } // เลื่อนพ้นจอแล้วไม่ต้องวาด
     if (eco && ms - last < 45) return; // กำลังพิมพ์อยู่ วาดห่างลงให้แป้นพิมพ์ลื่น
-    const raw = (ms - last) / 1000, dt = Math.min(raw, 0.05); last = ms; time.value += dt;
+    const raw = Math.max(0, ms - last) / 1000, dt = Math.min(raw, 0.05); last = ms; time.value += dt;
     if (++frames > 20 && frames < 140 && !eco) { slow += raw > 0.03; if (frames === 139 && slow > 60 && ratio > 1) { ratio = 1; renderer.setPixelRatio(1); resize(); } } // เครื่องช้าให้ลดความละเอียดเอง
     if (onSlow && step < 2 && frames > 3 && raw < 1.5 && !eco) { // วัดเป็นวินาที เครื่องยิ่งช้ายิ่งต้องรู้ผลเร็ว: 3 วิแรกลดความละเอียด อีก 5 วิยังไม่ไหวก็เลิกใช้ 3D
       age += raw; drawn++;
@@ -293,9 +314,10 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
       camera.position.setFromSpherical(sph).add(controls.target); if (Math.abs(goal.dist - sph.radius) + Math.abs(goal.y - controls.target.y) < 0.004) goal = null;
     }
     controls.update(dt); fill.position.copy(camera.position).add(v.set(0, 0.8, 0));
+    if (opened) stepLights(dt);
     for (const s of smoke) { const t = (s.userData.t = (s.userData.t + dt * 0.07) % 1); s.position.set(chimney.x + Math.sin(t * 5) * 0.3 + t * 1.3, chimney.y + t * 3.6, chimney.z); s.scale.setScalar(0.5 + t * 1.9); s.material.opacity = 0.3 * Math.sin(Math.PI * Math.min(1, t * 1.15)); }
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
-  return { select, add, scroll(p) { want = clamp(p); }, saver(on) { eco = on; }, refit: resize, pause(on) { paused = on; if (!on) { applyTime(); select(-1); } }, open() { opened = true; t0 = performance.now(); tree.visible = true; }, stats: () => ({ ...renderer.info.render, ratio, tree: tree.rotation.y, az: controls.getAzimuthalAngle(), selected, went, fov: camera.fov, dist: controls.getDistance(), hatPx: Math.round(((1 - v.set(0, 6.6, 0).project(camera).y) / 2) * H) }), setHour(h) { hour = h; applyTime(); } };
+  return { select, add, glow: glowTo, scroll(p) { want = clamp(p); }, saver(on) { eco = on; }, refit: resize, pause(on) { paused = on; if (!on) { applyTime(); select(-1); } }, open() { opened = true; t0 = performance.now(); tree.visible = true; if (light !== null) glowTo(light, 1.3); }, stats: () => ({ ...renderer.info.render, ratio, tree: tree.rotation.y, az: controls.getAzimuthalAngle(), selected, went, on: fairyU.on.value, crown: fl.crown, fov: camera.fov, dist: controls.getDistance(), hatPx: Math.round(((1 - v.set(0, 6.6, 0).project(camera).y) / 2) * H) }), setHour(h) { hour = h; applyTime(); } };
 }

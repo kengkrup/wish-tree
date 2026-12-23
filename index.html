@@ -44,7 +44,7 @@
   </div>
   <div class="card done" id="closed" hidden><h2>ปิดรับคำอวยพรแล้ว</h2><p>ขอบคุณทุกคำอวยพร ตอนนี้บัณฑิตเปิดอ่านได้แล้ว</p></div>
 </main>
-<script src="config.js"></script><script src="app.js"></script><script src="flat.js?v=2"></script>
+<script src="config.js"></script><script src="app.js"></script><script src="flat.js?v=3"></script>
 <script>
 const key = hashParam("k"), forceHour = parseFloat(hashParam("h")), LIMIT = 80; // ลูกบอลบนต้น 3D ไม่เกินนี้ มือถือจะได้ไม่หนัก
 let photo = null, sentTo = [], ids = new Map(), shown = null, own = [], ready = false, busyPhoto = 0, sending = false, tree3d = null, clockOffset = 0;
@@ -67,7 +67,7 @@ async function show3d(asked) { // asked = คนดูกดปุ่มเอ�
   if (tree3d) { setMode("3d"); tree3d.pause(false); hang(); return; }
   setMode("load");
   try {
-    const { createScene } = await import("./gift3d.js?v=5");
+    const { createScene } = await import("./gift3d.js?v=6");
     queue = [...mine]; in3d = Math.max(0, shown - queue.length);
     const v = await createScene($("#view"), {
       wishes: Array.from({ length: Math.min(in3d, LIMIT) }, () => ({ blank: true })), embed: true, clock: () => Date.now() + clockOffset, hour: forceHour >= 0 && forceHour < 24 ? forceHour : null,

@@ -35,12 +35,13 @@ function flatScene(host, hour) {
     <path class="near" d="M0 500Q190 455 400 488T800 482V600H0Z"/>
   </svg><svg class="tree2" viewBox="0 0 400 500" preserveAspectRatio="xMidYMax meet" role="img" aria-label="ต้นคริสต์มาสที่แขวนคำอวยพร"></svg>`;
   box.append(flakes); host.append(box);
-  const tree = box.querySelector(".tree2"), mine = []; let total = 0;
+  const tree = box.querySelector(".tree2"), mine = []; let total = 0, level = 1, was = 1, calmDown; // level = ไฟติดจากโคนถึงไหน 0-1
 
   const scallop = ([a, b, h], open) => { const s = h / 3; let d = open ? `M${200 + h} ${b}` : `M200 ${a} L${200 + h} ${b}`; for (let k = 0; k < 6; k++) d += ` q${-s / 2} 17 ${-s} 0`; return open ? d : d + "Z"; };
-  const strand = ([a, b, h], k) => { // สายทองพร้อมไฟดวงเล็ก
+  const bulbs = ([a, b, h], k) => Math.round((h * k - 5) / 9), DIPS = [0.7, 0.78, 0.78], ALL = TIERS.reduce((s, t, i) => s + bulbs(t, DIPS[i]), 0);
+  const strand = ([a, b, h], k, before) => { // สายทองพร้อมไฟดวงเล็ก
     const y = a + (b - a) * k, w = (h * (y - a)) / (b - a) - 5, dip = 20 + w * 0.12, p = (t) => [200 - w + 2 * w * t, y - 6 + 4 * dip * t * (1 - t)];
-    const n = Math.round(w / 9), lights = Array.from({ length: n }, (_, i) => { const [x, v] = p((i + 0.5) / n); return `<circle class="lamp" style="animation-delay:${((i * 0.618) % 1) * -3}s" cx="${x.toFixed(1)}" cy="${v.toFixed(1)}" r="2.6" fill="${["#ffe7a8", "#ff9a86", "#ffe7a8", "#a9cbff"][i % 4]}"/>`; });
+    const n = Math.round(w / 9), lights = Array.from({ length: n }, (_, i) => { const [x, v] = p((i + 0.5) / n), o = (before + i) / ALL, on = o < level, fresh = on && o >= was; return `<circle class="lamp${on ? "" : " out"}${fresh ? " fresh" : ""}" style="animation-delay:${fresh ? (0.8 + ((o - was) / Math.max(0.01, level - was)) * 1.8).toFixed(2) : ((i * 0.618) % 1) * -3}s" cx="${x.toFixed(1)}" cy="${v.toFixed(1)}" r="2.6" fill="${["#ffe7a8", "#ff9a86", "#ffe7a8", "#a9cbff"][i % 4]}"/>`; });
     return `<path d="M${200 - w} ${y - 6} Q200 ${y - 6 + 2 * dip} ${200 + w} ${y - 6}" fill="none" stroke="#e5b04a" stroke-width="2"/>${lights.join("")}`;
   };
   const place = (x, y, html, isNew) => {
@@ -57,8 +58,8 @@ function flatScene(host, hour) {
     const rest = Math.max(0, Math.min(total - mine.length, 300)), r = Math.max(4, Math.min(10.5, 10.5 * Math.sqrt(34 / Math.max(rest, 1)))), used = OWN.slice(0, mine.length);
     tree.innerHTML = `<defs><linearGradient id="fa" x1="0" x2="1"><stop stop-color="#3a9a72"/><stop offset=".45" stop-color="#23775a"/><stop offset="1" stop-color="#124733"/></linearGradient><linearGradient id="fb" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#06231a" stop-opacity=".6"/><stop offset=".55" stop-color="#06231a" stop-opacity="0"/></linearGradient><radialGradient id="fg"><stop stop-color="#ffe9b0" stop-opacity=".85"/><stop offset="1" stop-color="#ffd37a" stop-opacity="0"/></radialGradient></defs>
       <ellipse cx="200" cy="484" rx="150" ry="13" fill="#1b2a52" opacity=".22"/><rect x="183" y="420" width="34" height="64" fill="#5a3b2e"/>` +
-      [2, 1, 0].map((i) => `<path d="${scallop(TIERS[i])}" fill="url(#fa)"/>${i ? `<path d="${scallop(TIERS[i])}" fill="url(#fb)"/>` : ""}<path d="${scallop(TIERS[i], true)}" fill="none" stroke="#f6f9ff" stroke-width="6" stroke-linecap="round"/>${strand(TIERS[i], i ? 0.78 : 0.7)}`).join("") +
-      `<circle class="glow" cx="200" cy="62" r="62" fill="url(#fg)"/><g transform="translate(200 66) rotate(-6)">${CAP}</g>
+      [2, 1, 0].map((i) => `<path d="${scallop(TIERS[i])}" fill="url(#fa)"/>${i ? `<path d="${scallop(TIERS[i])}" fill="url(#fb)"/>` : ""}<path d="${scallop(TIERS[i], true)}" fill="none" stroke="#f6f9ff" stroke-width="6" stroke-linecap="round"/>${strand(TIERS[i], DIPS[i], TIERS.reduce((s, t, j) => s + (j > i ? bulbs(t, DIPS[j]) : 0), 0))}`).join("") +
+      `<g opacity="${level >= 1 ? 1 : 0.25}"><circle class="glow" cx="200" cy="62" r="62" fill="url(#fg)"/></g><g transform="translate(200 66) rotate(-6)">${CAP}</g>
       <g transform="translate(78 446)"><path d="M0 0h50v38H0z" fill="#b3263e"/><path d="M20 0h10v38H20zM-3-6h56v10H-3z" fill="#e5b04a"/></g><g transform="translate(262 452)"><path d="M0 10h62v11H0z" fill="#3d5591"/><path d="M5-2h54v12H5z" fill="#b3263e"/><path d="M4 21h56v11H4z" fill="#e5b04a"/><path d="M8 12h50v6H8zM10 1h46v6H10zM9 23h48v6H9z" fill="#fff" opacity=".28"/></g>`;
     spots(rest).forEach(([x, y], i) => { if (!used.some(([a, b]) => Math.hypot(a - x, b - y) < 32)) place(x, y, `<rect x="${-r / 4}" y="${-r * 1.3}" width="${r / 2}" height="${r / 2}" fill="#e5b04a"/><circle r="${r}" fill="${COLORS[i % 4]}"/><circle cx="${-r / 3}" cy="${-r / 3}" r="${r / 4}" fill="#fff" opacity=".75"/>`, i >= rest - fresh); });
     mine.slice(-OWN.length).forEach((w, i, all) => place(...OWN[i], card(w), i >= all.length - freshOwn));
@@ -86,5 +87,5 @@ function flatScene(host, hour) {
     requestAnimationFrame(step);
   }
   setHour(hour); draw(); snowfall();
-  return { setHour, snowfall, grow(count, more = 0) { total = count; draw(Math.max(0, more)); }, own(list) { mine.push(...list); draw(0, list.length); } };
+  return { setHour, snowfall, light(x) { if (x === level) return; was = level; level = x; clearTimeout(calmDown); calmDown = setTimeout(() => { was = level; }, 3500); }, grow(count, more = 0) { total = count; draw(Math.max(0, more)); }, own(list) { mine.push(...list); draw(0, list.length); } };
 }
