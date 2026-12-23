@@ -3,26 +3,36 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
 <meta property="og:title" content="แขวนคำอวยพรให้บัณฑิต"><meta property="og:description" content="เขียนคำอวยพรและแนบรูปให้บัณฑิตได้ถึง 26 ธ.ค. เวลา 18:00">
-<title>ต้นคำอวยพรถึงบัณฑิต</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="wish.css?v=3">
+<title>ต้นคำอวยพรถึงบัณฑิต</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="wish3.css?v=5">
 </head>
 <body class="wishpage">
-<section id="stage">
-  <div id="view"></div>
+<div id="view"></div>
+<section id="hero">
   <header class="over"><h1>แขวนคำอวยพรให้บัณฑิต</h1><p class="count" id="count" role="timer"></p></header>
-  <p id="clock" hidden></p>
-  <button type="button" id="swap" hidden><span aria-hidden="true"><i>3D</i><i>2D</i></span></button>
+  <div id="foot">
+    <div class="tools"><p id="clock" hidden></p>
+  <button type="button" id="swap" hidden><span aria-hidden="true"><i>3D</i><i>2D</i></span></button></div>
+    <div class="panel">
+      <div class="stats">
+        <div><b id="nW">–</b><span>คำอวยพร</span></div><div><b id="nA">–</b><span>ผู้อวยพร</span></div><div><b id="nP">–</b><span>รูปภาพ</span></div>
+      </div>
+      <p class="msg bad" id="top" role="alert"></p>
+      <button type="button" id="go" disabled>เขียนคำอวยพร</button>
+      <div class="note" id="done" tabindex="-1" hidden><h2>แขวนคำอวยพรแล้ว</h2><p id="doneText"></p><button id="again">เขียนอีกคำอวยพร</button></div>
+      <div class="note" id="closed" hidden><h2>ปิดรับคำอวยพรแล้ว</h2><p>ขอบคุณทุกคำอวยพร ตอนนี้บัณฑิตเปิดอ่านได้แล้ว</p></div>
+    </div>
+  </div>
 </section>
 <main>
-  <p class="lead"><span>หนึ่งคำอวยพรคือของประดับหนึ่งชิ้น</span> <span>บัณฑิตจะได้เปิดอ่านหลังปิดรับ</span></p>
-  <div class="stats" id="stats" hidden>
-    <div><b id="nW"></b><span>คำอวยพร</span></div><div><b id="nA"></b><span>ผู้อวยพร</span></div><div><b id="nP"></b><span>รูปภาพ</span></div>
-  </div>
-  <p class="msg bad" id="top" role="alert"></p>
   <form id="form" hidden novalidate>
+    <section class="step">
     <h2>เขียนคำอวยพร</h2>
+    <p class="intro">ทุกคำอวยพรจะเป็นของประดับหนึ่งชิ้น และช่วยให้ไฟบนต้นสว่างขึ้น บัณฑิตจะได้เปิดอ่านหลังปิดรับ</p>
     <fieldset id="to"><legend>ถึงบัณฑิต <span class="hint">(เลือกได้หลายคน)</span></legend><div class="chips" id="chips"></div></fieldset>
+    </section><section class="step">
     <label>ชื่อของคุณ<input id="author" maxlength="40" required autocomplete="nickname"></label>
     <label>คำอวยพร<textarea id="message" maxlength="1000" required aria-describedby="left"></textarea><span class="hint" id="left"></span></label>
+    </section><section class="step">
     <div class="photo-row">
       <input class="sr" id="file" type="file" accept="image/*"><label class="pick" for="file" id="pick">เลือกรูปหรือถ่ายรูป</label>
       <button type="button" class="quiet" id="clear" hidden>เอารูปออก</button><span class="hint" id="photoHint">ไม่ใส่ก็ได้ ใส่ได้ 1 รูป</span>
@@ -38,23 +48,24 @@
     <p class="msg bad" id="err" role="alert"></p>
     <button id="send">แขวนคำอวยพร</button>
     <p class="hint">ส่งแล้วแก้เองไม่ได้ อ่านทวนก่อนส่งนะ</p>
+    </section>
   </form>
-  <div class="card done" id="done" tabindex="-1" hidden>
-    <h2>แขวนคำอวยพรแล้ว</h2><p id="doneText"></p><button id="again">เขียนอีกคำอวยพร</button>
-  </div>
-  <div class="card done" id="closed" hidden><h2>ปิดรับคำอวยพรแล้ว</h2><p>ขอบคุณทุกคำอวยพร ตอนนี้บัณฑิตเปิดอ่านได้แล้ว</p></div>
 </main>
 <script src="config.js"></script><script src="app.js"></script><script src="flat.js?v=3"></script>
 <script>
-const key = hashParam("k"), forceHour = parseFloat(hashParam("h")), LIMIT = 80; // ลูกบอลบนต้น 3D ไม่เกินนี้ มือถือจะได้ไม่หนัก
+let forceHour = parseFloat(hashParam("h"));
+const key = hashParam("k"), LIMIT = 80; // ลูกบอลบนต้น 3D ไม่เกินนี้ มือถือจะได้ไม่หนัก
 let photo = null, sentTo = [], ids = new Map(), shown = null, own = [], ready = false, busyPhoto = 0, sending = false, tree3d = null, clockOffset = 0;
 const hourNow = () => (forceHour >= 0 && forceHour < 24 ? forceHour : ((Date.now() + clockOffset) / 3.6e6 + 7) % 24);
 
 // ---- ต้นไม้: วาดแบบ 2D ก่อนให้เห็นทันที แล้วค่อยเปลี่ยนเป็น 3D เมื่อโหลดเสร็จ ----
-let flat = { setHour() {}, snowfall() {}, grow() {}, own() {} };
-try { flat = flatScene($("#view"), hourNow()); } catch (e) { console.warn(e); } // ฉากพังฟอร์มต้องยังใช้ได้
+let flat = { light() {}, setHour() {}, snowfall() {}, grow() {}, own() {} };
+try { flat = flatScene($("#view"), hourNow()); flat.light(0); } catch (e) { console.warn(e); } // ฉากพังฟอร์มต้องยังใช้ได้
 let mode = "", queue = [], in3d = 0, home; // queue = ของตัวเองที่รอแขวนบนต้น 3D, in3d = จำนวนที่อยู่บนต้น 3D แล้ว
 const mine = [];
+// ไฟบนต้นติดจากโคนขึ้นยอดตามจำนวนคำอวยพร ครบ GOAL แล้วติดเต็มต้น ช่วงแรกขึ้นเร็วหน่อยให้เห็นว่าเปลี่ยน
+const GOAL = 60, glowAt = (n) => Math.min(1, 0.16 + 0.84 * (n / GOAL) ** 0.75), demo = parseInt(hashParam("n")); // n = ลองดูตอนมีหลายคำอวยพร
+let lit3d = 0, extra = null;
 const goHome = () => { clearTimeout(home); home = setTimeout(() => tree3d?.select(-1), 6500); };
 function setMode(m, note) { // "3d" | "2d" | "load"
   mode = m; const b = $("#swap"), [three, two] = b.querySelectorAll("i"); b.hidden = false; b.disabled = m === "load";
@@ -68,33 +79,62 @@ async function show3d(asked) { // asked = คนดูกดปุ่มเอ�
   setMode("load");
   try {
     const { createScene } = await import("./gift3d.js?v=6");
-    queue = [...mine]; in3d = Math.max(0, shown - queue.length);
+    queue = [...mine]; in3d = Math.max(0, shown - queue.length); lit3d = shown;
     const v = await createScene($("#view"), {
-      wishes: Array.from({ length: Math.min(in3d, LIMIT) }, () => ({ blank: true })), embed: true, clock: () => Date.now() + clockOffset, hour: forceHour >= 0 && forceHour < 24 ? forceHour : null,
-      headroom: () => $(".over").offsetHeight - 30, onPick: (i) => { v.select(i); goHome(); }, onSlow: asked ? null : () => { tree3d = null; show2d(); },
-      onTime: (label, day) => { $("#clock").textContent = label; $("#clock").hidden = false; document.body.classList.toggle("day", day); } });
-    v.open(); tree3d = v; const label = $("#clock").textContent; setMode("3d", label); hang();
+      wishes: Array.from({ length: Math.min(in3d, LIMIT) }, () => ({ blank: true })), light: glowAt(shown), embed: true, journey: true, footroom: () => footPx - 40, side: () => (beside.matches ? 500 : 0), clock: () => Date.now() + clockOffset, hour: forceHour >= 0 && forceHour < 24 ? forceHour : null,
+      headroom: () => $(".over").offsetHeight - 16, onPick: (i) => { v.select(i); goHome(); }, onSlow: asked ? null : () => { tree3d = null; show2d(); },
+      onTime: (label, day) => { $("#clock").textContent = label; $("#clock").hidden = false; document.body.classList.toggle("day", day); flat.setHour(hourNow()); } });
+    v.open(); tree3d = v; travel(); const label = $("#clock").textContent; setMode("3d", label); hang();
   } catch (e) { console.warn("ใช้ต้นไม้แบบ 2D แทน", e); show2d(asked ? "เปิด 3D ไม่ได้ ลองอีกครั้ง" : ""); }
 }
 const firstTree = () => (hashParam("flat") !== null ? show2d() : show3d()); // เริ่มที่ 3D เสมอ เครื่องช้าจะสลับเป็น 2D ให้เอง
+// ---- เลื่อนหน้า = พากล้องเดินรอบต้น ----
+let footPx = 200;
+const beside = matchMedia("(min-width: 960px)"); // จอกว้าง ฟอร์มลอยอยู่ขวา 500px
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function travel() {
+  const max = document.documentElement.scrollHeight - innerHeight, p = !still && max > 40 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+  $("#view").style.setProperty("--p", p.toFixed(4)); tree3d?.scroll(p);
+}
+function measure() { // บอกฉากว่าหัวเว็บกับแถบล่างกินที่เท่าไร ต้นไม้จะได้อยู่พอดีตรงกลาง
+  footPx = $("#view").clientHeight - $("#hero").offsetHeight + $("#foot").offsetHeight;
+  $("#view").style.setProperty("--foot", footPx + "px"); $("#view").style.setProperty("--head", $(".over").offsetHeight - 30 + "px"); tree3d?.refit(); travel();
+}
+addEventListener("scroll", travel, { passive: true }); addEventListener("resize", travel);
+new ResizeObserver(measure).observe($("#foot")); measure();
+$("#form").addEventListener("focusin", (e) => tree3d?.saver(/^(author|message)$/.test(e.target.id))); $("#form").addEventListener("focusout", () => tree3d?.saver(false));
+setTimeout(() => document.body.classList.add("smooth"), 1500); // หลังโหลดเสร็จ สีกระจกค่อยๆ เปลี่ยนตามเวลา
+if (hashParam("play") !== null) { forceHour = 4.5; document.body.classList.add("play"); setInterval(() => { forceHour = (forceHour + 0.04) % 24; flat.setHour(forceHour); tree3d?.setHour(forceHour); }, 80); } // ดูทั้งวันใน 48 วินาที
+const toForm = () => $("#form").scrollIntoView({ behavior: still ? "auto" : "smooth" });
+$("#go").onclick = toForm;
+// กระจกเบลอกินแรงเครื่อง ถ้าการ์ดขึ้นจอแล้วภาพกระตุก เปลี่ยนเป็นแผ่นทึบแทน
+const watch = new IntersectionObserver((e) => {
+  if (!e.some((x) => x.isIntersecting)) return; watch.disconnect(); let n = 0, spent = 0, last = 0;
+  requestAnimationFrame(function tick(t) {
+    const d = t - last; if (last && d < 1000) { n++; spent += d; } last = t;
+    if (spent < 2500) requestAnimationFrame(tick); else if (!document.hidden && n / (spent / 1000) < 15) document.body.classList.add("lite");
+  });
+}); document.querySelectorAll(".step").forEach((s) => watch.observe(s));
 $("#swap").onclick = () => { if (mode === "3d") show2d(); else show3d(true); };
 function hang() { // แขวนของใหม่ให้ครบทั้งสองแบบ ต้น 3D ที่พักอยู่จะตามแขวนให้ตอนสลับกลับมา
   if (own.length) { const list = own.splice(0); mine.push(...list); flat.own(list); if (tree3d || mode === "load") queue.push(...list); }
   if (mode !== "3d" || !tree3d) return;
   for (let i = queue.length; i < shown - in3d && i < 12; i++) if (shown < LIMIT) tree3d.add({ blank: true });
   in3d = Math.max(in3d, shown);
+  if (lit3d !== shown) { lit3d = shown; tree3d.glow(glowAt(shown), queue.length ? 1.2 : 0.3); }
   for (const w of queue.splice(0)) { tree3d.add(w); goHome(); }
 }
 
-const close = () => { $("#form").hidden = true; $("#done").hidden = true; $("#closed").hidden = false; $("#count").textContent = "ปิดรับแล้ว"; };
+const close = () => { $("#form").hidden = true; $("#done").hidden = $("#go").hidden = true; $("#closed").hidden = false; $("#count").textContent = "ปิดรับแล้ว"; };
 async function refresh() {
   const s = await rpc("get_stats");
-  $("#nW").textContent = s.wishes; $("#nA").textContent = s.authors; $("#nP").textContent = s.photos; $("#stats").hidden = false;
-  const more = shown === null ? 0 : s.wishes - shown; if (s.wishes !== shown) { shown = s.wishes; flat.grow(shown, more); } hang();
+  $("#nW").textContent = s.wishes; $("#nA").textContent = s.authors; $("#nP").textContent = s.photos;
+  extra ??= demo >= 0 ? demo - s.wishes : 0; const total = s.wishes + extra, more = shown === null ? 0 : total - shown; if (total !== shown) { shown = total; flat.light(glowAt(shown)); flat.grow(shown, more); } hang();
   if (ready) return;
   ready = true; clockOffset = new Date(s.now) - Date.now(); flat.setHour(hourNow());
   const chip = (id, name) => el("label", { className: "chip" + (id ? "" : " all") }, el("input", { type: "checkbox", value: id, className: "sr" }), el("span", { textContent: name }));
   $("#chips").replaceChildren(chip("", "ทุกคน"), ...s.seniors.map((p) => { const c = chip(p.id, p.name.replace(/^บัณฑิต(?=.)/, "")); c.firstChild.dataset.name = p.name; return c; }));
+  $("#go").disabled = false; $("#go").hidden = !key;
   if (!key) $("#top").textContent = "ลิงก์นี้ดูได้อย่างเดียว ถ้าจะเขียน ให้เปิดจากลิงก์เต็มที่ส่งในกลุ่ม";
   else $("#form").hidden = false;
   countdown($("#count"), s.now, s.deadline, "ปิดรับในอีก", close); firstTree();
@@ -134,9 +174,9 @@ $("#file").onchange = async (e) => {
 };
 $("#clear").onclick = () => setPhoto(null);
 const lock = (on) => { for (const n of $("#form").elements) n.disabled = on; };
-const need = (node, text, see = node) => { $("#err").textContent = text; node.focus({ preventScroll: true }); see.scrollIntoView({ block: "center", behavior: "smooth" }); };
+const need = (node, text, see = node) => { see.closest(".step").append($("#err")); $("#err").textContent = text; node.focus({ preventScroll: true }); see.scrollIntoView({ block: "center", behavior: "smooth" }); };
 $("#form").onsubmit = async (e) => {
-  e.preventDefault(); $("#err").textContent = ""; const list = targets(), author = $("#author").value.trim(), message = $("#message").value.trim();
+  e.preventDefault(); $("#send").before($("#err")); $("#err").textContent = ""; const list = targets(), author = $("#author").value.trim(), message = $("#message").value.trim();
   if (!list.length) return need(boxes()[0], "เลือกก่อนว่าจะส่งถึงบัณฑิตคนไหน", $("#to"));
   if (!author) return need($("#author"), "ใส่ชื่อของคุณก่อนนะ");
   if (!message) return need($("#message"), "เขียนคำอวยพรก่อนนะ");
@@ -149,12 +189,12 @@ $("#form").onsubmit = async (e) => {
       ids.delete(b.value); b.checked = false; sent++; sentTo.push(b.dataset.name || "บัณฑิตทุกคน"); own.push({ author, photo: !!pic, thumb: pic && (pic.thumb || pic.full) });
     }
     $("#doneText").textContent = `ส่งถึง ${sentTo.join(", ")} แล้ว เขียนให้บัณฑิตคนอื่นต่อได้เลย`; sentTo = [];
-    $("#message").value = ""; saveDraft(); setPhoto(null); $("#form").hidden = true; $("#done").hidden = false; $("#done").focus({ preventScroll: true });
+    $("#message").value = ""; saveDraft(); setPhoto(null); $("#form").hidden = $("#go").hidden = true; $("#done").hidden = false; $("#done").focus({ preventScroll: true });
     scrollTo({ top: 0, behavior: "smooth" });
   } catch (x) { $("#err").textContent = sent ? `ส่งแล้ว ${sent} จาก ${list.length} คน ${x.message} กดส่งอีกครั้งเพื่อส่งคนที่เหลือ` : x.message; }
   sending = false; lock(false); paint(); if (sent) refresh().catch(() => hang());
 };
-$("#again").onclick = () => { $("#done").hidden = true; $("#form").hidden = false; $("#form").scrollIntoView({ behavior: "smooth" }); boxes()[0].focus({ preventScroll: true }); };
+$("#again").onclick = () => { $("#done").hidden = true; $("#form").hidden = $("#go").hidden = false; toForm(); boxes()[0].focus({ preventScroll: true }); };
 refresh().catch((x) => { $("#top").textContent = x.message; });
 setInterval(() => { if (!document.hidden && ready) refresh().catch(() => {}); }, 30000);
 </script>
