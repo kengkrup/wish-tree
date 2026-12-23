@@ -60,7 +60,7 @@ const polaroidTexture = (name, img) => canvasTexture(256, 316, (x, w, h) => {
 });
 const loadImage = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
 
-export async function createScene(host, { wishes, clock, hour = null, onPick, onTime, getPhoto }) {
+export async function createScene(host, { wishes, clock, hour = null, onPick, onTime, getPhoto, headroom, onGrab }) {
   const small = Math.min(screen.width, screen.height) < 700;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -207,11 +207,16 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
 
   // ---- กล้อง ----
   const controls = new OrbitControls(camera, canvas); Object.assign(controls, { enablePan: false, enableDamping: true, dampingFactor: 0.07, minPolarAngle: 0.75, maxPolarAngle: 1.66, minDistance: 2.4, maxDistance: 12, rotateSpeed: 0.7, autoRotateSpeed: 0.45 });
-  let W = 1, H = 1; const overview = () => ({ y: H < 560 ? 4.0 : 3.6, dist: clamp((H < 560 ? 11.2 : 10) * Math.max(1, 0.72 / (W / H)), 10, 12), phi: 1.47 });
+  let W = 1, H = 1;
+  // เห็นทั้งต้น: ยอดหมวก (y 6.6) อยู่ใต้ข้อความด้านบน ฐานต้น (y -0.65) อยู่ขอบล่าง และกว้างพอเห็นทั้งพุ่ม
+  const overview = () => {
+    const t = Math.tan((camera.fov * Math.PI) / 360), need = 7.25 / (1 - Math.min((headroom?.() ?? 0) / H, 0.4)), dist = clamp(Math.max(need, (6.1 * H) / W) / (2 * t), 9, 12);
+    return { y: dist * t - 0.65 - Math.max(0, 2 * dist * t - need) * 0.4, dist, phi: 1.47 };
+  };
   const wrap = (a) => a - TAU * Math.round(a / TAU), sph = new THREE.Spherical(), v = new THREE.Vector3();
   let goal = null, turning = -1, selected = -1, opened = false, t0 = 0, idle = 0;
   { const o = overview(); controls.target.set(0, o.y, 0); camera.position.setFromSphericalCoords(o.dist, o.phi, -0.22).add(controls.target); }
-  controls.addEventListener("start", () => { goal = null; idle = 0; controls.autoRotate = false; });
+  controls.addEventListener("start", () => { goal = null; idle = 0; controls.autoRotate = false; if (opened) onGrab?.(); });
   function select(i) {
     if (selected >= 0) items[selected].big = 1; selected = i; idle = 0; controls.autoRotate = false;
     if (i < 0) { goal = overview(); turning = -1; return; }
@@ -257,5 +262,5 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
-  return { select, open() { opened = true; t0 = performance.now(); tree.visible = true; }, stats: () => ({ ...renderer.info.render, ratio, tree: tree.rotation.y, az: controls.getAzimuthalAngle(), selected }), setHour(h) { hour = h; applyTime(); } };
+  return { select, open() { opened = true; t0 = performance.now(); tree.visible = true; }, stats: () => ({ ...renderer.info.render, ratio, tree: tree.rotation.y, az: controls.getAzimuthalAngle(), selected, dist: controls.getDistance(), hatPx: Math.round(((1 - v.set(0, 6.6, 0).project(camera).y) / 2) * H) }), setHour(h) { hour = h; applyTime(); } };
 }

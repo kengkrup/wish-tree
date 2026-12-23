@@ -82,7 +82,7 @@ async function makeView(d) {
   const offset = new Date(d.now) - Date.now(), h = parseFloat(hashParam("h"));
   try {
     const { createScene } = await import("./gift3d.js");
-    return await createScene($("#view"), { wishes, getPhoto, onPick: pick, clock: () => Date.now() + offset, hour: h >= 0 && h < 24 ? h : null,
+    return await createScene($("#view"), { wishes, getPhoto, onPick: pick, headroom: () => $(".over").offsetHeight - 20, onGrab: () => $("#lead").classList.add("fade"), clock: () => Date.now() + offset, hour: h >= 0 && h < 24 ? h : null,
       onTime: (label, day) => { $("#clock").textContent = label; $("#clock").hidden = false; document.body.classList.toggle("day", day); } });
   } catch (e) { console.warn("ใช้ต้นไม้แบบ 2D แทน", e); return flatView(); }
 }
