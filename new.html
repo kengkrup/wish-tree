@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<meta property="og:title" content="แขวนคำอวยพรให้บัณฑิต"><meta property="og:description" content="เขียนคำอวยพรและแนบรูปให้บัณฑิตได้ถึง 26 ธ.ค. เวลา 18:00">
+<title>ต้นคำอวยพรถึงบัณฑิต</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="wish.css">
+</head>
+<body class="wishpage">
+<section id="stage">
+  <div id="view"></div>
+  <header class="over"><h1>แขวนคำอวยพรให้บัณฑิต</h1><p class="count" id="count" role="timer"></p></header>
+  <p id="clock" hidden></p>
+</section>
+<main>
+  <p class="lead"><span>หนึ่งคำอวยพรคือของประดับหนึ่งชิ้น</span> <span>บัณฑิตจะได้เปิดอ่านหลังปิดรับ</span></p>
+  <div class="stats" id="stats" hidden>
+    <div><b id="nW"></b><span>คำอวยพร</span></div><div><b id="nA"></b><span>ผู้อวยพร</span></div><div><b id="nP"></b><span>รูปภาพ</span></div>
+  </div>
+  <p class="msg bad" id="top" role="alert"></p>
+  <form id="form" hidden novalidate>
+    <h2>เขียนคำอวยพร</h2>
+    <fieldset id="to"><legend>ถึงบัณฑิต <span class="hint">(เลือกได้หลายคน)</span></legend><div class="chips" id="chips"></div></fieldset>
+    <label>ชื่อของคุณ<input id="author" maxlength="40" required autocomplete="nickname"></label>
+    <label>คำอวยพร<textarea id="message" maxlength="1000" required aria-describedby="left"></textarea><span class="hint" id="left"></span></label>
+    <div class="photo-row">
+      <input class="sr" id="file" type="file" accept="image/*"><label class="pick" for="file" id="pick">เลือกรูปหรือถ่ายรูป</label>
+      <button type="button" class="quiet" id="clear" hidden>เอารูปออก</button><span class="hint" id="photoHint">ไม่ใส่ก็ได้ ใส่ได้ 1 รูป</span>
+    </div>
+    <section class="preview-card" id="preview" hidden aria-label="ตัวอย่างการ์ด">
+      <p class="hint">บัณฑิตจะเห็นการ์ดแบบนี้</p>
+      <div class="gift-card">
+        <figure class="polaroid" id="pol" hidden><img id="thumb" alt="รูปที่จะส่ง"><figcaption></figcaption></figure>
+        <figure class="bauble" id="bau"><span></span><figcaption></figcaption></figure>
+        <div class="words"><p id="pText"></p><p class="from" id="pFrom"></p></div>
+      </div>
+    </section>
+    <p class="msg bad" id="err" role="alert"></p>
+    <button id="send">แขวนคำอวยพร</button>
+    <p class="hint">ส่งแล้วแก้เองไม่ได้ อ่านทวนก่อนส่งนะ</p>
+  </form>
+  <div class="card done" id="done" tabindex="-1" hidden>
+    <h2>แขวนคำอวยพรแล้ว</h2><p id="doneText"></p><button id="again">เขียนอีกคำอวยพร</button>
+  </div>
+  <div class="card done" id="closed" hidden><h2>ปิดรับคำอวยพรแล้ว</h2><p>ขอบคุณทุกคำอวยพร ตอนนี้บัณฑิตเปิดอ่านได้แล้ว</p></div>
+</main>
+<script src="config.js"></script><script src="app.js"></script><script src="flat.js"></script>
+<script>
+const key = hashParam("k"), forceHour = parseFloat(hashParam("h")), LIMIT = 80; // ลูกบอลบนต้น 3D ไม่เกินนี้ มือถือจะได้ไม่หนัก
+let photo = null, sentTo = [], ids = new Map(), shown = null, own = [], ready = false, busyPhoto = 0, sending = false, tree3d = null, loading3d = true, clockOffset = 0;
+const hourNow = () => (forceHour >= 0 && forceHour < 24 ? forceHour : ((Date.now() + clockOffset) / 3.6e6 + 7) % 24);
+
+// ---- ต้นไม้: วาดแบบ 2D ก่อนให้เห็นทันที แล้วค่อยเปลี่ยนเป็น 3D เมื่อโหลดเสร็จ ----
+let flat = { setHour() {}, snowfall() {}, grow() {}, own() {} };
+try { flat = flatScene($("#view"), hourNow()); } catch (e) { console.warn(e); } // ฉากพังฟอร์มต้องยังใช้ได้
+async function go3d(count) {
+  const c = navigator.connection || {};
+  if (hashParam("flat") !== null || c.saveData || /2g/.test(c.effectiveType || "") || (navigator.deviceMemory || 8) <= 2) { use2d(); return; }
+  try {
+    const { createScene } = await import("./gift3d.js?v=2");
+    const v = await createScene($("#view"), {
+      wishes: Array.from({ length: Math.min(count, LIMIT) }, () => ({ blank: true })), embed: true, clock: () => Date.now() + clockOffset, hour: forceHour >= 0 && forceHour < 24 ? forceHour : null,
+      headroom: () => $(".over").offsetHeight - 30, onPick: (i) => { v.select(i); goHome(); }, onSlow: use2d,
+      onTime: (label, day) => { $("#clock").textContent = label; $("#clock").hidden = false; document.body.classList.toggle("day", day); } });
+    v.open(); tree3d = v; loading3d = false; $("#view").classList.add("ready"); hang(shown - count);
+  } catch (e) { console.warn("ใช้ต้นไม้แบบ 2D แทน", e); use2d(); }
+}
+function use2d() { tree3d = null; loading3d = false; $("#view").classList.remove("ready"); $("#clock").hidden = true; flat.setHour(hourNow()); flat.snowfall(); hang(0); }
+let home;
+const goHome = () => { clearTimeout(home); home = setTimeout(() => tree3d?.select(-1), 6500); };
+function hang(more) { // more = จำนวนที่เพิ่มจากครั้งก่อน รวมของตัวเอง
+  if (loading3d) return; // รอฉาก 3D ก่อน แล้วค่อยแขวนทีเดียว
+  if (!tree3d) { if (own.length) flat.own(own.splice(0)); return; }
+  for (let i = own.length; i < more && i < 12; i++) if (shown < LIMIT) tree3d.add({ blank: true });
+  for (const w of own.splice(0)) { tree3d.add(w); goHome(); }
+}
+
+const close = () => { $("#form").hidden = true; $("#done").hidden = true; $("#closed").hidden = false; $("#count").textContent = "ปิดรับแล้ว"; };
+async function refresh() {
+  const s = await rpc("get_stats");
+  $("#nW").textContent = s.wishes; $("#nA").textContent = s.authors; $("#nP").textContent = s.photos; $("#stats").hidden = false;
+  const more = shown === null ? 0 : s.wishes - shown; if (s.wishes !== shown) { shown = s.wishes; flat.grow(shown, more); } hang(more);
+  if (ready) return;
+  ready = true; clockOffset = new Date(s.now) - Date.now(); flat.setHour(hourNow());
+  const chip = (id, name) => el("label", { className: "chip" + (id ? "" : " all") }, el("input", { type: "checkbox", value: id, className: "sr" }), el("span", { textContent: name }));
+  $("#chips").replaceChildren(chip("", "ทุกคน"), ...s.seniors.map((p) => { const c = chip(p.id, p.name.replace(/^บัณฑิต(?=.)/, "")); c.firstChild.dataset.name = p.name; return c; }));
+  if (!key) $("#top").textContent = "ลิงก์นี้ดูได้อย่างเดียว ถ้าจะเขียน ให้เปิดจากลิงก์เต็มที่ส่งในกลุ่ม";
+  else $("#form").hidden = false;
+  countdown($("#count"), s.now, s.deadline, "ปิดรับในอีก", close); go3d(shown);
+}
+
+// ---- ฟอร์ม ----
+const boxes = () => [...$("#chips").querySelectorAll("input")];
+const targets = () => boxes().filter((b) => b.checked);
+$("#chips").onchange = (e) => { // "ทุกคน" กับรายชื่อเลือกได้อย่างใดอย่างหนึ่ง เลือกครบทุกชื่อก็คือทุกคน
+  const [all, ...each] = boxes();
+  if (e.target === all) each.forEach((b) => { b.checked = false; });
+  else if (each.every((b) => b.checked)) { all.checked = true; each.forEach((b) => { b.checked = false; }); }
+  else if (e.target.checked) all.checked = false;
+  $("#err").textContent = ""; paint();
+};
+const toNames = () => targets().map((b) => b.dataset.name || "บัณฑิตทุกคน").join(", ");
+function paint() {
+  const name = $("#author").value.trim(), text = $("#message").value.trim(), n = targets().length;
+  $("#preview").hidden = !(photo || (name && text)); $("#pol").hidden = !photo; $("#bau").hidden = !!photo; if (photo) $("#thumb").src = photo.thumb || photo.full;
+  for (const c of document.querySelectorAll(".gift-card figcaption")) c.textContent = name || "ชื่อของคุณ";
+  $("#pText").textContent = text || "คำอวยพรของคุณ"; $("#pFrom").textContent = `จาก ${name || "…"}${n ? ` ถึง ${toNames()}` : ""}`;
+  if (!sending) $("#send").textContent = n > 1 ? `แขวนคำอวยพร ${n} ใบ` : "แขวนคำอวยพร";
+}
+// จำร่างไว้ในเครื่อง เผื่อ LINE ปิดหน้าไปก่อนส่ง
+function saveDraft() {
+  $("#left").textContent = `${$("#message").value.length}/1000 ตัวอักษร`; paint();
+  try { localStorage.setItem("wishDraft", JSON.stringify([$("#author").value, $("#message").value])); } catch {}
+}
+try { [$("#author").value, $("#message").value] = JSON.parse(localStorage.getItem("wishDraft")) || ["", ""]; } catch {}
+saveDraft(); $("#author").oninput = $("#message").oninput = saveDraft;
+function setPhoto(p) { photo = p; $("#clear").hidden = !p; $("#photoHint").hidden = !!p; $("#pick").textContent = p ? "เปลี่ยนรูป" : "เลือกรูปหรือถ่ายรูป"; if (!p) $("#file").value = ""; paint(); }
+$("#file").onchange = async (e) => {
+  const f = e.target.files[0]; $("#err").textContent = ""; if (!f) return;
+  const job = ++busyPhoto; $("#send").disabled = true; $("#pick").textContent = "กำลังเตรียมรูป…";
+  try { const p = await shrinkPhoto(f); if (job === busyPhoto) setPhoto(p); }
+  catch (x) { if (job === busyPhoto) { setPhoto(null); $("#err").textContent = x.message; } }
+  if (job === busyPhoto) $("#send").disabled = false;
+};
+$("#clear").onclick = () => setPhoto(null);
+const lock = (on) => { for (const n of $("#form").elements) n.disabled = on; };
+const need = (node, text, see = node) => { $("#err").textContent = text; node.focus({ preventScroll: true }); see.scrollIntoView({ block: "center", behavior: "smooth" }); };
+$("#form").onsubmit = async (e) => {
+  e.preventDefault(); $("#err").textContent = ""; const list = targets(), author = $("#author").value.trim(), message = $("#message").value.trim();
+  if (!list.length) return need(boxes()[0], "เลือกก่อนว่าจะส่งถึงบัณฑิตคนไหน", $("#to"));
+  if (!author) return need($("#author"), "ใส่ชื่อของคุณก่อนนะ");
+  if (!message) return need($("#message"), "เขียนคำอวยพรก่อนนะ");
+  sending = true; lock(true); const pic = photo; let sent = 0;
+  try {
+    for (const b of list) { // ส่งทีละคน ถ้าเน็ตหลุดกลางทาง กดส่งอีกครั้งจะส่งเฉพาะคนที่เหลือ
+      $("#send").textContent = list.length > 1 ? `กำลังแขวน ${sent + 1}/${list.length}…` : "กำลังแขวน…";
+      if (!ids.has(b.value)) ids.set(b.value, newId());
+      await rpc("submit_wish", { p_code: key, p_id: ids.get(b.value), p_senior: b.value ? +b.value : null, p_author: author, p_message: message, p_photo: pic && pic.full, p_thumb: pic && pic.thumb });
+      ids.delete(b.value); b.checked = false; sent++; sentTo.push(b.dataset.name || "บัณฑิตทุกคน"); own.push({ author, photo: !!pic, thumb: pic && (pic.thumb || pic.full) });
+    }
+    $("#doneText").textContent = `ส่งถึง ${sentTo.join(", ")} แล้ว เขียนให้บัณฑิตคนอื่นต่อได้เลย`; sentTo = [];
+    $("#message").value = ""; saveDraft(); setPhoto(null); $("#form").hidden = true; $("#done").hidden = false; $("#done").focus({ preventScroll: true });
+    scrollTo({ top: 0, behavior: "smooth" });
+  } catch (x) { $("#err").textContent = sent ? `ส่งแล้ว ${sent} จาก ${list.length} คน ${x.message} กดส่งอีกครั้งเพื่อส่งคนที่เหลือ` : x.message; }
+  sending = false; lock(false); paint(); if (sent) refresh().catch(() => hang(0));
+};
+$("#again").onclick = () => { $("#done").hidden = true; $("#form").hidden = false; $("#form").scrollIntoView({ behavior: "smooth" }); boxes()[0].focus({ preventScroll: true }); };
+refresh().catch((x) => { $("#top").textContent = x.message; });
+setInterval(() => { if (!document.hidden && ready) refresh().catch(() => {}); }, 30000);
+</script>
+</body>
+</html>

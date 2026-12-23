@@ -1,4 +1,4 @@
-// ฉาก 3D ของหน้าของขวัญ โมเดลสร้างจาก blender/build_scene.py
+// ฉาก 3D ของหน้าของขวัญและหน้าอวยพร (embed) โมเดลสร้างจาก blender/build_scene.py
 // แนวคิดต้นไม้แขวนโพลารอยด์ได้แรงบันดาลใจจาก github.com/gracetyy/christmas-tree (MIT, © 2025 gracetyy)
 import * as THREE from "./vendor/three-lite.js"; // three.js 0.188 (MIT) รวมเฉพาะส่วนที่ใช้
 const { GLTFLoader, OrbitControls, MeshoptDecoder } = THREE;
@@ -60,12 +60,12 @@ const polaroidTexture = (name, img) => canvasTexture(256, 316, (x, w, h) => {
 });
 const loadImage = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
 
-export async function createScene(host, { wishes, clock, hour = null, onPick, onTime, getPhoto, headroom, onGrab }) {
+export async function createScene(host, { wishes, clock, hour = null, onPick, onTime, getPhoto, headroom, onGrab, embed = false, onSlow }) {
   const small = Math.min(screen.width, screen.height) < 700;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-  let ratio = Math.min(devicePixelRatio, small ? 1.75 : 2); renderer.setPixelRatio(ratio);
+  let ratio = Math.min(devicePixelRatio, small ? (embed ? 1.5 : 1.75) : 2); renderer.setPixelRatio(ratio);
   const canvas = renderer.domElement; canvas.className = "scene"; canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "ต้นคริสต์มาสกลางหิมะ ลากเพื่อหมุนดูรอบต้น");
 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 0.1, 600);
@@ -149,23 +149,27 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: "#ffc86a", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); halo.position.set(0, 6.35, 0); halo.scale.setScalar(4.2); tree.add(halo);
 
   // ---- คำอวยพรบนต้น ----
-  const n = wishes.length, size = clamp(Math.sqrt(33 / Math.max(n, 1)) * 0.95, 0.3, 1.12), few = n < 10, yA = few ? 2.3 : 1.7, yB = few ? 4.5 : 5.15, k2 = (radius(yB) / radius(yA)) ** 2;
+  const n = wishes.length, size = clamp(Math.sqrt(33 / Math.max(n, 1)) * 0.95, 0.3, 1.12), few = n < 10, yA = few ? 2.3 : clamp(1.28 + 0.72 * size, 1.6, 2.1), yB = few ? 4.5 : 5.15, k2 = (radius(yB) / radius(yA)) ** 2;
   const colors = ["#c22a45", "#e2a93a", "#3f66b5", "#f1f4fb", "#1f7a58"], balls = colors.map((c) => new THREE.MeshStandardMaterial({ color: c, metalness: c === "#f1f4fb" ? 0.35 : 0.6, roughness: 0.2, emissive: c, emissiveIntensity: 0 })); metals.push(...balls);
   const gBall = new THREE.SphereGeometry(0.2, 28, 18), gCap = new THREE.CylinderGeometry(0.05, 0.06, 0.06, 12).translate(0, 0.215, 0), gTag = new THREE.PlaneGeometry(0.56, 0.21), gPol = new THREE.PlaneGeometry(0.64, 0.79), cards = [];
   const cardMat = (map) => { const m = new THREE.MeshStandardMaterial({ map, roughness: 0.75, side: THREE.DoubleSide, emissive: "#fff3e0", emissiveMap: map, emissiveIntensity: 0 }); cards.push(m); return m; };
-  const items = wishes.map((w, i) => {
-    const f = (i + 0.5) / n, u = (1 - Math.sqrt(1 - f * (1 - k2))) / (1 - Math.sqrt(k2)), y = yA + (yB - yA) * u, theta = few ? (i - (n - 1) / 2) * 0.72 - 0.22 : i * 2.399963; // มีน้อยให้เรียงอยู่ด้านหน้า มีเยอะให้กระจายรอบต้น
+  const make = (w, i, y, theta) => { // w.blank = ลูกบอลไม่มีชื่อ ใช้ในหน้าอวยพรที่ยังไม่ให้ใครเห็นว่าใครเขียนแล้ว
     const hang = new THREE.Group(), sway = new THREE.Group(); hang.add(sway);
     if (w.photo) {
       const mat = cardMat(polaroidTexture(w.author)); const p = new THREE.Mesh(gPol, mat); p.position.y = -0.3; p.castShadow = true; sway.add(p);
       const setImg = async (src) => { const img = await loadImage(src), old = mat.map; mat.map = mat.emissiveMap = polaroidTexture(w.author, img); mat.needsUpdate = true; old.dispose(); };
       if (w.thumb) setImg(w.thumb).catch(() => {}); else w.lazy = () => { w.lazy = null; getPhoto(w.id).then(setImg).catch(() => {}); };
     } else {
-      const b = new THREE.Mesh(gBall, balls[i % 5]); b.castShadow = true; const t = new THREE.Mesh(gTag, cardMat(tagTexture(w.author))); t.position.set(0, -0.31, 0.03); sway.add(b, new THREE.Mesh(gCap, brass), t);
+      const b = new THREE.Mesh(gBall, balls[i % 5]); b.castShadow = true; sway.add(b, new THREE.Mesh(gCap, brass));
+      if (!w.blank) { const t = new THREE.Mesh(gTag, cardMat(tagTexture(w.author))); t.position.set(0, -0.31, 0.03); sway.add(t); }
     }
     const r = radius(y - 0.5 * size) + (w.photo ? 0.17 : 0.17 * size + 0.05);
     hang.position.set(Math.sin(theta) * r, y, Math.cos(theta) * r); hang.rotation.y = theta; hang.scale.setScalar(size); deco.add(hang);
-    return { hang, sway, theta, y, r, born: 0, big: 1 };
+    return { hang, sway, theta, y, r, born: 0, big: 1, fall: 0 };
+  };
+  const items = wishes.map((w, i) => {
+    const f = (i + 0.5) / n, u = (1 - Math.sqrt(1 - f * (1 - k2))) / (1 - Math.sqrt(k2));
+    return make(w, i, yA + (yB - yA) * u, few ? (i - (n - 1) / 2) * 0.72 - 0.22 : i * 2.399963); // มีน้อยให้เรียงอยู่ด้านหน้า มีเยอะให้กระจายรอบต้น
   });
   { // ลูกบอลเล็กเติมช่องว่าง แตะไม่ได้
     const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 14, 10), new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.25 }), 110), M = new THREE.Matrix4(), c = new THREE.Color(); metals.push(m.material); let q = 0;
@@ -189,8 +193,10 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   const chimney = get("Chimney").getWorldPosition(new THREE.Vector3()), smoke = calm ? [] : Array.from({ length: 9 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity: 0 })); s.userData.t = i / 9; scene.add(s); return s; });
 
   // ---- เวลา ----
+  let off = false; // เลิกวาดเพราะเครื่องไม่ไหว
   const nowHour = () => (hour ?? ((clock() / 3.6e6 + 7) % 24));
   function applyTime() {
+    if (off) return;
     const h = nowHour(), [, top, low, key, power, up, down, amb, lit, stars] = skyAt(h), dir = sunDir(h);
     skyU.top.value.copy(top); skyU.low.value.copy(low); skyU.sun.value.copy(dir); skyU.tint.value.copy(key); skyU.stars.value = stars; scene.fog.color.copy(low);
     const hi = dir.clone(); hi.y = Math.max(hi.y, 0.3); sun.position.copy(hi.normalize().multiplyScalar(40)); sun.color.copy(key); sun.intensity = power * 1.1;
@@ -207,6 +213,7 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
 
   // ---- กล้อง ----
   const controls = new OrbitControls(camera, canvas); Object.assign(controls, { enablePan: false, enableDamping: true, dampingFactor: 0.07, minPolarAngle: 0.75, maxPolarAngle: 1.66, minDistance: 2.4, maxDistance: 12, rotateSpeed: 0.7, autoRotateSpeed: 0.45 });
+  if (embed) { Object.assign(controls, { enableZoom: false, minPolarAngle: 1.3, maxPolarAngle: 1.55 }); canvas.style.touchAction = "pan-y"; } // ปัดขึ้นลงยังเลื่อนหน้าเว็บได้
   let W = 1, H = 1;
   // เห็นทั้งต้น: ยอดหมวก (y 6.6) อยู่ใต้ข้อความด้านบน ฐานต้น (y -0.65) อยู่ขอบล่าง และกว้างพอเห็นทั้งพุ่ม
   const overview = () => {
@@ -221,14 +228,21 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
     if (selected >= 0) items[selected].big = 1; selected = i; idle = 0; controls.autoRotate = false;
     if (i < 0) { goal = overview(); turning = -1; return; }
     const o = items[i]; o.big = 1.18; wishes[i].lazy?.(); turning = i;
-    goal = { y: o.y - 0.3 * size, dist: o.r + Math.max(2.1, 3.7 * size) * Math.max(1, 0.8 / (W / H)), phi: 1.5 };
+    goal = { y: o.y - 0.3 * size, dist: o.r + Math.max(2.1, 3.7 * size) * Math.max(1, 0.8 / (W / H)) * (embed ? 1.35 : 1), phi: 1.5 };
+  }
+  let mine = 0;
+  function add(w) { // แขวนชิ้นใหม่ระหว่างเปิดหน้าอยู่ ของตัวเองให้อยู่ด้านหน้าและหมุนไปหา
+    const i = items.length, y = w.blank ? yA + (yB - yA) * ((i * 0.7548776662) % 1) ** 1.6 : [3.3, 2.5, 4.0][mine % 3], theta = w.blank ? i * 2.399963 + 0.7 : controls.getAzimuthalAngle() - tree.rotation.y + mine++ * 0.9;
+    wishes.push(w); const o = make(w, i, y, theta); o.fall = calm ? 0 : 2.6; o.hang.scale.setScalar(0.001);
+    if (!w.blank) items.forEach((p, k) => { if (wishes[k].blank && p.hang.position.distanceTo(o.hang.position) < 0.75 * size) p.hang.visible = false; });
+    items.push(o); if (!w.blank) { cards.at(-1).emissiveIntensity = 0.22 + 0.2 * lamp.value; select(i); } return i;
   }
   // แตะใกล้ๆ ก็พอ เลือกชิ้นที่หันหาเราและใกล้นิ้วที่สุด
   let down = null; canvas.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY, e.pointerId]; });
   const hit = (e) => {
     const b = canvas.getBoundingClientRect(); let best = -1, near = Infinity;
     items.forEach((o, i) => {
-      if (!o.born) return; o.hang.getWorldPosition(v); const a = o.theta + tree.rotation.y; if ((camera.position.x - v.x) * Math.sin(a) + (camera.position.z - v.z) * Math.cos(a) < 0.15) return;
+      if (!o.born || wishes[i].blank) return; o.hang.getWorldPosition(v); const a = o.theta + tree.rotation.y; if ((camera.position.x - v.x) * Math.sin(a) + (camera.position.z - v.z) * Math.cos(a) < 0.15) return;
       const dist = camera.position.distanceTo(v), px = (size * 0.42 * H) / (dist * 2 * Math.tan((camera.fov * Math.PI) / 360)); v.y -= 0.2 * size; v.project(camera);
       const d = Math.hypot(((v.x + 1) / 2) * W + b.left - e.clientX, ((1 - v.y) / 2) * H + b.top - e.clientY); if (d < Math.max(24, px) && d + dist * 4 < near) { near = d + dist * 4; best = i; }
     }); return best;
@@ -237,18 +251,19 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   canvas.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && !e.buttons) canvas.style.cursor = opened && hit(e) >= 0 ? "pointer" : "grab"; });
 
   function resize() { W = host.clientWidth || 1; H = host.clientHeight || 1; renderer.setSize(W, H); camera.aspect = W / H; camera.updateProjectionMatrix(); fairyU.px.value = (H * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360)) * 1.6; if (selected < 0) goal = overview(); }
-  host.prepend(canvas); resize(); new ResizeObserver(resize).observe(host); applyTime(); setInterval(applyTime, 60000);
+  host.prepend(canvas); let seen = true; new IntersectionObserver((e) => { seen = e.at(-1).isIntersecting; }).observe(host); resize(); new ResizeObserver(resize).observe(host); applyTime(); setInterval(applyTime, 60000);
 
   const back = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; // เด้งนิดๆ ตอนโผล่
-  let last = performance.now(), slow = 0, frames = 0;
+  let last = performance.now(), slow = 0, crawl = 0, frames = 0;
   function frame(ms) {
-    requestAnimationFrame(frame); if (document.hidden) { last = ms; return; }
+    if (off) return; requestAnimationFrame(frame); if (document.hidden || !seen) { last = ms; return; } // เลื่อนพ้นจอแล้วไม่ต้องวาด
     const raw = (ms - last) / 1000, dt = Math.min(raw, 0.05); last = ms; time.value += dt;
     if (++frames > 20 && frames < 140) { slow += raw > 0.03; if (frames === 139 && slow > 60 && ratio > 1) { ratio = 1; renderer.setPixelRatio(1); resize(); } } // เครื่องช้าให้ลดความละเอียดเอง
+    if (onSlow && frames > 160 && frames <= 280) { crawl += raw > 0.055 && raw < 0.5; if (frames === 280 && crawl > 60) { off = true; canvas.remove(); renderer.dispose(); onSlow(); return; } }
     const ease = calm ? 1 : 1 - Math.exp(-dt * 3.4);
     if (opened) {
       const t = calm ? 99 : (ms - t0) / 1000, g = clamp(t / 1.5); tree.scale.setScalar(Math.max(0.001, back(g)));
-      items.forEach((o, i) => { const q = clamp((t - 1.2 - Math.min(i * 0.06, 2.4) * (n > 40 ? 40 / n : 1)) / 0.55); o.born = q; const s = o.hang.scale.x + (size * o.big * back(q) - o.hang.scale.x) * (q < 1 ? 1 : ease); o.hang.scale.setScalar(Math.max(0.001, s)); if (!calm) o.sway.rotation.z = Math.sin(time.value * 1.1 + i * 1.7) * 0.05; });
+      items.forEach((o, i) => { const q = clamp((t - 1.2 - Math.min(i * 0.06, 2.4) * (n > 40 ? 40 / n : 1)) / 0.55); o.born = q; const s = o.hang.scale.x + (size * o.big * back(q) - o.hang.scale.x) * (q < 1 ? 1 : ease); o.hang.scale.setScalar(Math.max(0.001, s)); if (o.fall > 0.002) { o.fall -= o.fall * ease; o.hang.position.y = o.y + o.fall; renderer.shadowMap.needsUpdate = true; } if (!calm) o.sway.rotation.z = Math.sin(time.value * 1.1 + i * 1.7) * 0.05; });
       if (t < 4.5) renderer.shadowMap.needsUpdate = true;
       if (turning >= 0) { const d = wrap(controls.getAzimuthalAngle() - items[turning].theta - tree.rotation.y); tree.rotation.y += d * ease; renderer.shadowMap.needsUpdate = true; if (Math.abs(d) < 0.002) turning = -1; }
       idle += dt; if (!calm && selected < 0 && idle > 5) controls.autoRotate = true;
@@ -262,5 +277,5 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
-  return { select, open() { opened = true; t0 = performance.now(); tree.visible = true; }, stats: () => ({ ...renderer.info.render, ratio, tree: tree.rotation.y, az: controls.getAzimuthalAngle(), selected, dist: controls.getDistance(), hatPx: Math.round(((1 - v.set(0, 6.6, 0).project(camera).y) / 2) * H) }), setHour(h) { hour = h; applyTime(); } };
+  return { select, add, open() { opened = true; t0 = performance.now(); tree.visible = true; }, stats: () => ({ ...renderer.info.render, ratio, tree: tree.rotation.y, az: controls.getAzimuthalAngle(), selected, dist: controls.getDistance(), hatPx: Math.round(((1 - v.set(0, 6.6, 0).project(camera).y) / 2) * H) }), setHour(h) { hour = h; applyTime(); } };
 }

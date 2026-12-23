@@ -1,0 +1,65 @@
+/* หน้าอวยพรแบบใหม่ ใช้คู่กับ style.css */
+.wishpage #stage { height: 64vh; height: 64svh; min-height: 360px; max-height: 720px; background: linear-gradient(var(--night), var(--night-2)); color: #fff; }
+.wishpage #view { background: linear-gradient(var(--top, #16264a), var(--low, #2d4474) 78%); }
+.wishpage #view .scene { position: absolute; inset: 0; z-index: 1; animation: show .8s both; }
+@keyframes show { from { opacity: 0; } }
+.wishpage #view.ready .flat2 { visibility: hidden; transition: visibility 0s .9s; }
+.wishpage #view.ready .lamp, .wishpage #view.ready .glow { animation: none; }
+.flat2, .flat2 > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flat2 .snow { pointer-events: none; }
+.flat2 .stars { opacity: var(--stars, 1); }
+.flat2 .mount { fill: var(--mount); } .flat2 .far { fill: var(--far); } .flat2 .near { fill: var(--near); }
+.flat2 .pines { fill: #27506a; opacity: .75; }
+.day .flat2 .lit { fill: #7d9cc4; }
+.flat2 .tree2 { inset: 92px 0 26px; height: calc(100% - 118px); overflow: visible; }
+.flat2 .lamp { animation: lamp 3s ease-in-out infinite; }
+.flat2 .glow { animation: lamp 4s ease-in-out infinite; }
+.day .flat2 .glow { opacity: .5; animation: none; }
+@keyframes lamp { 50% { opacity: .4; } }
+.flat2 .tag { font: 500 10px Mali, Anuphan, sans-serif; fill: var(--ink); }
+.wishpage #clock { bottom: 28px; z-index: 2; }
+.wishpage .over { z-index: 2; padding-bottom: 44px; background: linear-gradient(rgb(12 22 46 / .82), rgb(12 22 46 / .55) 60%, transparent); }
+.wishpage.day .over { background: linear-gradient(rgb(255 255 255 / .82), rgb(255 255 255 / .55) 60%, transparent); }
+.wishpage main { position: relative; z-index: 3; max-width: 620px; margin: -18px auto 0; padding: 20px 16px calc(48px + env(safe-area-inset-bottom)); background: var(--snow); border-radius: 18px 18px 0 0; }
+.wishpage .lead { text-align: center; color: var(--muted); text-wrap: balance; }
+.wishpage .lead span { display: inline-block; }
+.wishpage .stats { margin: 14px 0 20px; }
+.wishpage .stats b { font-size: 1.75rem; }
+.wishpage #top:not(:empty) { margin-bottom: 16px; text-align: center; }
+.wishpage fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.wishpage legend { padding: 0; margin-bottom: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
+.chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.chip { position: relative; cursor: pointer; }
+.chip.all { grid-column: 1 / -1; }
+.chip span { display: grid; place-items: center; min-height: 50px; padding: 6px 8px; border: 1px solid #8b97ae; border-radius: 10px; background: #fff; line-height: 1.3; text-align: center; overflow-wrap: anywhere; transition: background-color .15s, color .15s; }
+.chip span:hover { background: #e9eef7; }
+.chip .sr:checked + span { background: var(--pine); border-color: var(--pine); color: #fff; }
+.chip .sr:checked + span::before { content: "เลือกแล้ว"; font-size: .74rem; font-weight: 400; line-height: 1.2; }
+.sr:focus-visible + span, .sr:focus-visible + .pick { outline: 3px solid var(--brass); outline-offset: 2px; }
+.photo-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pick { display: inline-grid; place-items: center; min-height: 46px; padding: 8px 18px; border: 1px solid #8b97ae; border-radius: 9px; background: #fff; cursor: pointer; }
+.pick:hover { background: #e9eef7; }
+.sr:disabled + .pick, .sr:disabled + span { opacity: .6; cursor: progress; }
+.preview-card { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: linear-gradient(#1c2f5b, #35507f); }
+.preview-card .hint { color: #dbe4f7; }
+.gift-card { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 14px; align-items: start; }
+.gift-card figure { margin: 0; }
+.gift-card figcaption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font: 500 .92rem/1.7 Mali, Anuphan, cursive; color: var(--ink); }
+.polaroid { padding: 7px 7px 3px; background: #fffdf8; border-radius: 3px; rotate: -3deg; box-shadow: 0 6px 14px rgb(8 16 38 / .35); }
+.polaroid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #c9d3e6; }
+.bauble { display: grid; justify-items: center; }
+.bauble > span { position: relative; width: 74px; height: 74px; margin-top: 14px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffb3bf 0 6%, #d63a53 34%, #8d1a30); }
+.bauble > span::before { content: ""; position: absolute; left: 50%; top: -11px; width: 18px; height: 13px; translate: -50%; border-radius: 3px 3px 0 0; background: var(--brass); }
+.bauble figcaption { max-width: 100%; margin-top: 8px; padding: 0 10px; background: #fffaf0; border: 2px solid var(--brass); border-radius: 7px; }
+.words { min-width: 0; padding: 12px 14px; border-radius: 10px; background: #fff; overflow-wrap: anywhere; }
+.words #pText { max-height: 13em; overflow-y: auto; font: 400 1.04rem/1.65 Mali, Anuphan, cursive; white-space: pre-wrap; }
+.words .from { margin-top: 8px; font-size: .92rem; font-weight: 600; }
+.wishpage #done { outline: 0; }
+@media (min-width: 960px) { /* จอกว้าง ต้นไม้อยู่ซ้ายตลอด ฟอร์มเลื่อนทางขวา */
+  .wishpage { display: grid; grid-template-columns: minmax(0, 1fr) 500px; }
+  .wishpage #stage { position: sticky; top: 0; height: 100vh; max-height: none; }
+  .wishpage main { width: 100%; margin: 0; padding: 32px 28px 48px; border-radius: 0; }
+  .wishpage #clock { bottom: 14px; }
+}
+@media (max-height: 480px) and (max-width: 959px) { .wishpage #stage { height: 86vh; height: 86svh; min-height: 260px; } .flat2 .tree2 { inset: 60px 0 22px; height: calc(100% - 82px); } }
