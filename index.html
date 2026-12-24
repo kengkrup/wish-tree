@@ -14,7 +14,7 @@
   <button type="button" id="swap" hidden><span aria-hidden="true"><i>3D</i><i>2D</i></span></button></div>
     <div class="panel">
       <div class="stats">
-        <div><b id="nW">–</b><span>คำอวยพร</span></div><div><b id="nA">–</b><span>ผู้อวยพร</span></div><div><b id="nP">–</b><span>รูปภาพ</span></div>
+        <div><b id="nW">–</b><span>คำอวยพร</span></div><div><b id="nP">–</b><span>รูปภาพ</span></div>
       </div>
       <p class="msg bad" id="top" role="alert"></p>
       <button type="button" id="go" disabled>เขียนคำอวยพร</button>
@@ -128,7 +128,7 @@ function hang() { // แขวนของใหม่ให้ครบทั�
 const close = () => { $("#form").hidden = true; $("#done").hidden = $("#go").hidden = true; $("#closed").hidden = false; $("#count").textContent = "ปิดรับแล้ว"; };
 async function refresh() {
   const s = await rpc("get_stats");
-  $("#nW").textContent = s.wishes; $("#nA").textContent = s.authors; $("#nP").textContent = s.photos;
+  $("#nW").textContent = s.wishes; $("#nP").textContent = s.photos;
   extra ??= demo >= 0 ? demo - s.wishes : 0; const total = s.wishes + extra, more = shown === null ? 0 : total - shown; if (total !== shown) { shown = total; flat.light(glowAt(shown)); flat.grow(shown, more); } hang();
   if (ready) return;
   ready = true; clockOffset = new Date(s.now) - Date.now(); flat.setHour(hourNow());
