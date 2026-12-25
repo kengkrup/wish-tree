@@ -98,7 +98,6 @@ dialog button { margin-top: 12px; width: 100%; }
 #hello::backdrop { background: rgb(12 22 46 / .6); }
 #hello .letter { max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain; padding: 30px 26px 26px; outline: 0; }
 #hello figure { width: fit-content; max-width: 78%; margin: 0 auto 22px; padding: 10px 10px 6px; background: #fff; box-shadow: 0 5px 18px rgb(20 33 61 / .28); rotate: -2.5deg; }
-#hello figure[hidden] { display: none; }
 #hello img { max-height: 31vh; border-radius: 2px; }
 #hello figcaption { padding-top: 6px; text-align: center; font: 500 1.05rem/1.5 Mali, Anuphan, sans-serif; overflow-wrap: anywhere; }
 #hello .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 1.08rem/1.75 Mali, Anuphan, sans-serif; }
@@ -134,3 +133,14 @@ dialog button { margin-top: 12px; width: 100%; }
 .row img { max-width: 100%; max-height: 260px; border-radius: 9px; }
 .row.off .grow-1 { opacity: .5; text-decoration: line-through; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } .toss { display: none; } }
+#see { width: min(460px, 100vw - 24px); max-width: none; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; padding: 20px; color: var(--ink); }
+#see h2 { font-size: 1.2rem; margin-bottom: 10px; }
+#see .hang { width: 132px; margin: 6px auto 18px; padding: 8px 8px 3px; background: #fffdf8; rotate: -3deg; box-shadow: 0 6px 14px rgb(8 16 38 / .3); }
+#see .hang img { width: 116px; height: 116px; object-fit: cover; border-radius: 2px; background: #c9d3e6; }
+#see .hang .ball { display: block; width: 84px; height: 84px; margin: 6px auto; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff 0 7%, transparent 24%), #c22a45; }
+#see .hang figcaption { padding-top: 4px; text-align: center; font: 500 .9rem/1.5 Mali, Anuphan, sans-serif; overflow-wrap: anywhere; }
+#see .read { display: flow-root; margin-top: 6px; padding: 14px; background: var(--snow); border-radius: 14px; }
+#see .read img { float: left; max-width: 44%; min-width: 90px; min-height: 90px; max-height: 34vh; margin: 0 14px 10px 0; background: #dbe3f1; }
+#see .read .text { margin: 0; font: 400 1.05rem/1.7 Mali, Anuphan, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+#see .read .from { margin: 10px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+#see .hang:has(.ball:not([hidden])) { background: none; box-shadow: none; }

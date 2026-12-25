@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>ดูแลต้นคำอวยพร</title><link rel="stylesheet" href="style.css">
+<title>ดูแลต้นคำอวยพร</title><link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main class="wrap admin">
@@ -15,6 +15,16 @@
     <section><h2>คำอวยพรทั้งหมด</h2><div class="row"><button class="quiet" id="reload">โหลดใหม่</button><button class="quiet" id="backup">ดาวน์โหลดสำรอง</button><button class="quiet" id="logout">ออกจากหน้าดูแล</button></div><div id="wishes"></div></section>
   </div>
 </main>
+<input id="pic" type="file" accept="image/*" hidden>
+<dialog id="see" aria-labelledby="seeTitle">
+  <h2 id="seeTitle"></h2>
+  <p class="hint">แขวนอยู่บนต้น</p>
+  <figure class="hang"><img alt=""><span class="ball"></span><figcaption></figcaption></figure>
+  <p class="hint">ตอนแตะเปิดอ่าน</p>
+  <article class="read"><img alt=""><p class="text"></p><p class="from"></p></article>
+  <p class="msg bad" id="seeErr" role="alert"></p>
+  <button id="seeSave">บันทึกรูปนี้</button><button class="quiet" id="seePick"></button><button class="quiet" id="seeShut">ปิด</button>
+</dialog>
 <script src="config.js"></script><script src="app.js"></script>
 <script>
 let code = localStorage.getItem("wishAdmin"), data;
@@ -31,6 +41,37 @@ const copy = async (t, row) => {
 };
 const btn = (text, fn) => el("button", { className: "quiet", textContent: text, onclick: run(fn) });
 const nameOf = (w) => w.senior_id === null ? "บัณฑิตทุกคน" : data.seniors.find((s) => s.id === w.senior_id).name;
+// ตัวอย่างการ์ดแบบที่บัณฑิตเห็น ถ้ามี pic คือรูปที่เลือกใหม่และยังไม่บันทึก
+let seeing = null, fresh = null;
+async function see(w, pic) {
+  const box = $("#see"), imgs = [...box.querySelectorAll("img")]; seeing = w; fresh = pic; $("#seeErr").textContent = "";
+  $("#seeTitle").textContent = `${nameOf(w)}จะเห็นแบบนี้`; $("figcaption", box).textContent = w.author; $(".text", box).textContent = w.message;
+  $(".from", box).textContent = `จาก ${w.author}${w.senior_id === null ? " ถึงบัณฑิตทุกคน" : ""}`;
+  $("#seeSave").hidden = !pic; $("#seePick").textContent = pic ? "เลือกรูปอื่น" : w.photo ? "เปลี่ยนรูป" : "ใส่รูป"; $("#seeShut").textContent = pic ? "ยกเลิก" : "ปิด";
+  const show = (a, b) => { imgs[0].src = a; imgs[1].src = b; }; imgs.forEach((i) => { i.hidden = !(pic || w.photo); i.removeAttribute("src"); }); $(".ball", box).hidden = !!(pic || w.photo);
+  if (pic) show(pic.thumb || pic.full, pic.full);
+  if (!box.open) box.showModal(); box.scrollTop = 0;
+  if (!pic && w.photo) try { const p = await rpc("get_photo", { p_id: w.id, p_key: code }); if (seeing === w && !fresh) show(p, p); } catch (x) { $("#seeErr").textContent = x.message; }
+}
+const choose = (w) => { seeing = w; $("#pic").value = ""; $("#pic").click(); };
+$("#pic").onchange = async () => {
+  const f = $("#pic").files[0], w = seeing; if (!f) return; say("กำลังเตรียมรูป…");
+  try { const p = await shrinkPhoto(f); say(""); if (seeing === w) see(w, p); } catch (x) { say(x.message, true); $("#seeErr").textContent = x.message; }
+};
+$("#seePick").onclick = () => choose(seeing); $("#seeShut").onclick = () => $("#see").close();
+$("#seeSave").onclick = async () => {
+  const w = seeing, p = fresh, all = $("#see").querySelectorAll("button"); $("#seeErr").textContent = ""; all.forEach((b) => { b.disabled = true; }); $("#seeSave").textContent = "กำลังบันทึก…";
+  try { await rpc("admin_photo", { p_code: code, p_id: w.id, p_photo: p.full, p_thumb: p.thumb }); w.photo = true; rows.get(w.id).replaceWith(wishRow(w)); $("#see").close(); say(`ใส่รูปในใบของ ${w.author} ถึง ${nameOf(w)} แล้ว`); }
+  catch (x) { $("#seeErr").textContent = x.message; }
+  all.forEach((b) => { b.disabled = false; }); $("#seeSave").textContent = "บันทึกรูปนี้";
+};
+const rows = new Map();
+function wishRow(w) {
+  const text = el("div", { className: "grow-1", textContent: `${w.author} ถึง ${nameOf(w)}\n${w.message}` }), row = el("div", { className: "row" + (w.hidden ? " off" : "") }, text);
+  row.append(el("button", { className: "quiet", textContent: w.photo ? "เปลี่ยนรูป" : "ใส่รูป", onclick: () => choose(w) }), btn("ดูแบบที่บัณฑิตเห็น", () => see(w)),
+    btn(w.hidden ? "แสดงอีกครั้ง" : "ซ่อน", async () => { await rpc("admin_hide", { p_code: code, p_id: w.id, p_hidden: !w.hidden }); await load(); }));
+  rows.set(w.id, row); return row;
+}
 async function load() {
   data = await rpc("admin_data", { p_code: code });
   localStorage.setItem("wishAdmin", code); $("#login").hidden = true; $("#panel").hidden = false;
@@ -42,12 +83,7 @@ async function load() {
       btn("คัดลอกลิงก์ของขวัญ", () => copy(url, row)), btn("ลองเปิดดู", async () => { window.open(url, "_blank"); }));
     return row;
   }));
-  $("#wishes").replaceChildren(...(data.wishes.length ? data.wishes.map((w) => {
-    const text = el("div", { className: "grow-1", textContent: `${w.author} ถึง ${nameOf(w)}\n${w.message}` }), row = el("div", { className: "row" + (w.hidden ? " off" : "") }, text);
-    if (w.photo) { const b = btn("ดูรูป", async () => { b.replaceWith(el("img", { src: await rpc("get_photo", { p_id: w.id, p_key: code }), alt: `รูปจาก ${w.author}` })); }); row.append(b); }
-    row.append(btn(w.hidden ? "แสดงอีกครั้ง" : "ซ่อน", async () => { await rpc("admin_hide", { p_code: code, p_id: w.id, p_hidden: !w.hidden }); await load(); }));
-    return row;
-  }) : [el("p", { className: "hint", textContent: "ยังไม่มีคำอวยพร" })]));
+  $("#wishes").replaceChildren(...(data.wishes.length ? data.wishes.map(wishRow) : [el("p", { className: "hint", textContent: "ยังไม่มีคำอวยพร" })]));
 }
 $("#login").onsubmit = (e) => { e.preventDefault(); code = $("#code").value.trim(); say(""); run(load)(); };
 $("#share").onclick = () => copy($("#junior").value, $("#share").parentNode);
