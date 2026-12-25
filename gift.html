@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta property="og:title" content="มีของขวัญรอบัณฑิตอยู่"><meta property="og:description" content="เปิดกล่องเพื่ออ่านคำอวยพรจากทุกคน">
-<title>ของขวัญถึงบัณฑิต</title><link rel="stylesheet" href="style.css">
+<title>ของขวัญถึงบัณฑิต</title><link rel="stylesheet" href="style.css?v=2">
 </head>
 <body class="giftpage">
 <main id="stage">
@@ -29,6 +29,10 @@
   </div>
   <nav id="nav" hidden aria-label="เลื่อนดูคำอวยพร"><button class="quiet" id="prev">ก่อนหน้า</button><button class="quiet" id="back">ดูทั้งต้น</button><button id="next">ถัดไป</button></nav>
 </aside>
+<dialog id="hello" aria-labelledby="helloFrom">
+  <button class="x" id="helloX" aria-label="ปิดการ์ด"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <div class="letter" tabindex="-1" autofocus><figure hidden><img alt=""><figcaption></figcaption></figure><p class="text"></p><p class="from" id="helloFrom"></p></div>
+</dialog>
 <dialog id="dlg" aria-label="รูปขนาดเต็ม"><img id="big" alt=""><button id="shut">ปิด</button></dialog>
 <script src="config.js"></script><script src="app.js"></script>
 <script>
@@ -70,6 +74,18 @@ $("#prev").onclick = () => pick((current - 1 + wishes.length) % wishes.length); 
 addEventListener("keydown", (e) => { if (current < 0 || $("#dlg").open) return; if (e.key === "Escape") overview(); if (e.key === "ArrowRight") $("#next").click(); if (e.key === "ArrowLeft") $("#prev").click(); });
 $("#shut").onclick = () => $("#dlg").close(); $("#dlg").onclick = (e) => { if (e.target === $("#dlg")) $("#dlg").close(); };
 
+// การ์ดจากคนทำเว็บ ขึ้นก่อนทุกอย่างเมื่อเปิดของขวัญได้แล้ว ปิดแล้วไปต่อที่กล่อง ถ้าการ์ดถูกซ่อนก็ข้ามไป
+const HELLO = "f5dd2ebe-2441-47e2-b112-50fa10043594";
+function hello() {
+  const w = wishes.find((x) => x.id === HELLO), box = $("#hello"); if (!w || !box.showModal) return;
+  if (w.photo) {
+    const img = $("img", box); img.alt = `รูปจาก ${w.author}`; if (w.thumb) img.src = w.thumb; $("figcaption", box).textContent = w.author; $("figure", box).hidden = !w.thumb;
+    getPhoto(w.id).then((p) => { img.src = p; $("figure", box).hidden = false; }).catch(() => {});
+  }
+  $(".text", box).textContent = w.message; $(".from", box).textContent = `จาก ${w.author} ถึงบัณฑิตทุกคน`;
+  $("#helloX").onclick = () => box.close(); box.showModal();
+}
+
 // เครื่องที่เปิด 3D ไม่ได้ ใช้ต้นไม้ภาพวาดแทน รายการและการอ่านทำงานเหมือนกัน
 function flatView() {
   document.body.classList.remove("day"); $("#clock").hidden = true; document.body.classList.add("flat"); const c = el("canvas", { className: "snow" }), svg = document.createElementNS(SVGNS, "svg"); svg.setAttribute("class", "tree"); $("#view").replaceChildren(c, svg); snow(c); let balls = [];
@@ -95,7 +111,7 @@ function toss() {
 }
 async function start() {
   const d = await rpc("get_gift", { p_token: token, p_admin: admin }); wishes = d.wishes;
-  $("#title").textContent = `ยินดีด้วยนะ ${d.name}`; $("#lead").textContent = "กำลังจัดฉากหิมะ…";
+  $("#title").textContent = `ยินดีด้วยนะ ${d.name}`; $("#lead").textContent = "กำลังจัดฉากหิมะ…"; if (d.open) hello();
   view = await makeView(d); $("#cap").innerHTML = CAP; $("#box").hidden = false;
   if (!d.open) {
     $("#lead").textContent = "ทุกคนกำลังเตรียมของขวัญให้ กลับมาเปิดที่ลิงก์เดิมได้เมื่อหมดเวลา"; $("#box").disabled = true;

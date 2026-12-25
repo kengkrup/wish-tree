@@ -94,6 +94,19 @@ dialog { border: 0; border-radius: 14px; padding: 16px; width: fit-content; max-
 dialog::backdrop { background: rgb(12 22 46 / .78); }
 dialog img { display: block; max-width: 100%; max-height: 76vh; border-radius: 9px; margin: 0 auto; }
 dialog button { margin-top: 12px; width: 100%; }
+#hello { width: min(430px, 100vw - 32px); padding: 0; background: #fffdf6; color: var(--ink); border-radius: 22px; overflow: hidden; box-shadow: 0 24px 60px rgb(8 16 38 / .5); }
+#hello::backdrop { background: rgb(12 22 46 / .6); }
+#hello .letter { max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain; padding: 30px 26px 26px; outline: 0; }
+#hello figure { width: fit-content; max-width: 78%; margin: 0 auto 22px; padding: 10px 10px 6px; background: #fff; box-shadow: 0 5px 18px rgb(20 33 61 / .28); rotate: -2.5deg; }
+#hello figure[hidden] { display: none; }
+#hello img { max-height: 31vh; border-radius: 2px; }
+#hello figcaption { padding-top: 6px; text-align: center; font: 500 1.05rem/1.5 Mali, Anuphan, sans-serif; overflow-wrap: anywhere; }
+#hello .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 1.08rem/1.75 Mali, Anuphan, sans-serif; }
+#hello .from { margin: 14px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+#hello .x { position: absolute; z-index: 1; top: 10px; right: 10px; display: grid; place-items: center; width: 46px; min-height: 46px; height: 46px; margin: 0; padding: 0; border-radius: 50%; background: #fff; color: var(--ink); border: 1px solid #8b97ae; }
+#hello .x:hover { background: #eef2f9; }
+@media (prefers-reduced-motion: no-preference) { #hello[open] { animation: hello .5s cubic-bezier(.2, .9, .3, 1.15); } }
+@keyframes hello { from { opacity: 0; translate: 0 26px; scale: .94; } }
 @media (min-width: 820px) {
   .giftpage.opened { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 380px; }
   .giftpage.opened.folded { grid-template-columns: minmax(0, 1fr) auto; }
