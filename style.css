@@ -144,6 +144,9 @@ dialog button { margin-top: 12px; width: 100%; }
 #see .read .text { margin: 0; font: 400 1.05rem/1.7 Mali, Anuphan, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
 #see .read .from { margin: 10px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 #see .hang:has(.ball:not([hidden])) { background: none; box-shadow: none; }
+#see.edit :is(.hang, .top) { display: none; }
+#seeEdit { display: block; margin-bottom: 14px; }
+#seeText { height: 200px; }
 
 /* บัณฑิตเขียนถึงเพื่อนบัณฑิต การ์ดกระจกใช้สไตล์ชุดเดียวกับหน้าผู้อวยพรใน wish3.css ลอยเหนือต้นไม้เต็มจอ */
 #write { display: block; width: 100%; min-height: 50px; margin: 2px 0 14px; border-radius: 16px; background: linear-gradient(rgb(255 255 255 / .16), rgb(255 255 255 / 0) 55%), var(--berry); box-shadow: 0 6px 18px rgb(90 10 30 / .22); }

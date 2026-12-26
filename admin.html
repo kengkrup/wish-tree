@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>ดูแลต้นคำอวยพร</title><link rel="stylesheet" href="style.css?v=3">
+<title>ดูแลต้นคำอวยพร</title><link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <main class="wrap admin">
@@ -18,12 +18,13 @@
 <input id="pic" type="file" accept="image/*" hidden>
 <dialog id="see" aria-labelledby="seeTitle">
   <h2 id="seeTitle"></h2>
-  <p class="hint">แขวนอยู่บนต้น</p>
+  <label id="seeEdit">ข้อความ<textarea id="seeText" maxlength="1000" aria-describedby="seeLeft"></textarea><span class="hint" id="seeLeft"></span></label>
+  <p class="hint top">แขวนอยู่บนต้น</p>
   <figure class="hang"><img alt=""><span class="ball"></span><figcaption></figcaption></figure>
   <p class="hint">ตอนแตะเปิดอ่าน</p>
   <article class="read"><img alt=""><p class="text"></p><p class="from"></p></article>
   <p class="msg bad" id="seeErr" role="alert"></p>
-  <button id="seeSave">บันทึกรูปนี้</button><button class="quiet" id="seePick"></button><button class="quiet" id="seeShut">ปิด</button>
+  <button id="seeSave"></button><button class="quiet" id="seePick"></button><button class="quiet" id="seeWrite">แก้ข้อความ</button><button class="quiet" id="seeShut">ปิด</button>
 </dialog>
 <script src="config.js"></script><script src="app.js"></script>
 <script>
@@ -41,16 +42,19 @@ const copy = async (t, row) => {
 };
 const btn = (text, fn) => el("button", { className: "quiet", textContent: text, onclick: run(fn) });
 const nameOf = (w) => w.senior_id === null ? "บัณฑิตทุกคน" : data.seniors.find((s) => s.id === w.senior_id).name;
-// ตัวอย่างการ์ดแบบที่บัณฑิตเห็น ถ้ามี pic คือรูปที่เลือกใหม่และยังไม่บันทึก
+// ตัวอย่างการ์ดแบบที่บัณฑิตเห็น ถ้ามี pic คือรูปที่เลือกใหม่และยังไม่บันทึก ถ้า edit คือกำลังแก้ข้อความ
 let seeing = null, fresh = null;
-async function see(w, pic) {
+const typed = () => { const t = $("#seeText").value; $("#see .text").textContent = t; $("#seeLeft").textContent = `พิมพ์ได้อีก ${1000 - t.length} ตัวอักษร`; };
+async function see(w, pic, edit = false) {
   const box = $("#see"), imgs = [...box.querySelectorAll("img")]; seeing = w; fresh = pic; $("#seeErr").textContent = "";
-  $("#seeTitle").textContent = `${nameOf(w)}จะเห็นแบบนี้`; $("figcaption", box).textContent = w.author; $(".text", box).textContent = w.message;
+  $("#seeTitle").textContent = edit ? `แก้ข้อความของ ${w.author} ถึง ${nameOf(w)}` : `${nameOf(w)}จะเห็นแบบนี้`; $("figcaption", box).textContent = w.author; $(".text", box).textContent = w.message;
   $(".from", box).textContent = `จาก ${w.author}${w.senior_id === null ? " ถึงบัณฑิตทุกคน" : ""}`;
-  $("#seeSave").hidden = !pic; $("#seePick").textContent = pic ? "เลือกรูปอื่น" : w.photo ? "เปลี่ยนรูป" : "ใส่รูป"; $("#seeShut").textContent = pic ? "ยกเลิก" : "ปิด";
+  box.classList.toggle("edit", edit); $("#seeEdit").hidden = !edit; if (edit) { $("#seeText").value = w.message; typed(); }
+  $("#seePick").hidden = edit; $("#seeWrite").hidden = edit || !!pic; $("#seeSave").textContent = edit ? "บันทึกข้อความ" : "บันทึกรูปนี้";
+  $("#seeSave").hidden = !pic && !edit; $("#seePick").textContent = pic ? "เลือกรูปอื่น" : w.photo ? "เปลี่ยนรูป" : "ใส่รูป"; $("#seeShut").textContent = pic || edit ? "ยกเลิก" : "ปิด";
   const show = (a, b) => { imgs[0].src = a; imgs[1].src = b; }; imgs.forEach((i) => { i.hidden = !(pic || w.photo); i.removeAttribute("src"); }); $(".ball", box).hidden = !!(pic || w.photo);
   if (pic) show(pic.thumb || pic.full, pic.full);
-  if (!box.open) box.showModal(); box.scrollTop = 0;
+  if (!box.open) box.showModal(); box.scrollTop = 0; if (edit) $("#seeText").focus();
   if (!pic && w.photo) try { const p = await rpc("get_photo", { p_id: w.id, p_key: code }); if (seeing === w && !fresh) show(p, p); } catch (x) { $("#seeErr").textContent = x.message; }
 }
 const choose = (w) => { seeing = w; $("#pic").value = ""; $("#pic").click(); };
@@ -58,17 +62,27 @@ $("#pic").onchange = async () => {
   const f = $("#pic").files[0], w = seeing; if (!f) return; say("กำลังเตรียมรูป…");
   try { const p = await shrinkPhoto(f); say(""); if (seeing === w) see(w, p); } catch (x) { say(x.message, true); $("#seeErr").textContent = x.message; }
 };
-$("#seePick").onclick = () => choose(seeing); $("#seeShut").onclick = () => $("#see").close();
+$("#seePick").onclick = () => choose(seeing); $("#seeWrite").onclick = () => see(seeing, null, true); $("#seeText").oninput = typed;
+// กันข้อความที่แก้ค้างไว้หายเพราะเผลอปิด
+const leave = () => $("#seeEdit").hidden || $("#seeText").value.trim() === seeing.message.trim() || confirm("ยังไม่ได้บันทึก ทิ้งข้อความที่แก้ไว้ไหม");
+$("#seeShut").onclick = () => { if (leave()) $("#see").close(); };
+$("#see").oncancel = (e) => { if ($("#seeSave").disabled || !leave()) e.preventDefault(); };
 $("#seeSave").onclick = async () => {
-  const w = seeing, p = fresh, all = $("#see").querySelectorAll("button"); $("#seeErr").textContent = ""; all.forEach((b) => { b.disabled = true; }); $("#seeSave").textContent = "กำลังบันทึก…";
-  try { await rpc("admin_photo", { p_code: code, p_id: w.id, p_photo: p.full, p_thumb: p.thumb }); w.photo = true; rows.get(w.id).replaceWith(wishRow(w)); $("#see").close(); say(`ใส่รูปในใบของ ${w.author} ถึง ${nameOf(w)} แล้ว`); }
+  const w = seeing, p = fresh, edit = !$("#seeEdit").hidden, text = $("#seeText").value.trim(), label = $("#seeSave").textContent, all = $("#see").querySelectorAll("button, textarea");
+  if (edit && !text) { $("#seeErr").textContent = "ข้อความว่างอยู่ พิมพ์ก่อนบันทึก"; return $("#seeText").focus(); }
+  $("#seeErr").textContent = ""; all.forEach((b) => { b.disabled = true; }); $("#seeSave").textContent = "กำลังบันทึก…";
+  try {
+    if (edit) { await rpc("admin_text", { p_code: code, p_id: w.id, p_message: text }); w.message = text; }
+    else { await rpc("admin_photo", { p_code: code, p_id: w.id, p_photo: p.full, p_thumb: p.thumb }); w.photo = true; }
+    rows.get(w.id).replaceWith(wishRow(w)); $("#see").close(); say(`${edit ? "แก้ข้อความ" : "ใส่รูป"}ในใบของ ${w.author} ถึง ${nameOf(w)} แล้ว`);
+  }
   catch (x) { $("#seeErr").textContent = x.message; }
-  all.forEach((b) => { b.disabled = false; }); $("#seeSave").textContent = "บันทึกรูปนี้";
+  all.forEach((b) => { b.disabled = false; }); $("#seeSave").textContent = label;
 };
 const rows = new Map();
 function wishRow(w) {
   const text = el("div", { className: "grow-1", textContent: `${w.author} ถึง ${nameOf(w)}\n${w.message}` }), row = el("div", { className: "row" + (w.hidden ? " off" : "") }, text);
-  row.append(el("button", { className: "quiet", textContent: w.photo ? "เปลี่ยนรูป" : "ใส่รูป", onclick: () => choose(w) }), btn("ดูแบบที่บัณฑิตเห็น", () => see(w)),
+  row.append(btn("แก้ข้อความ", () => see(w, null, true)), el("button", { className: "quiet", textContent: w.photo ? "เปลี่ยนรูป" : "ใส่รูป", onclick: () => choose(w) }), btn("ดูแบบที่บัณฑิตเห็น", () => see(w)),
     btn(w.hidden ? "แสดงอีกครั้ง" : "ซ่อน", async () => { await rpc("admin_hide", { p_code: code, p_id: w.id, p_hidden: !w.hidden }); await load(); }));
   rows.set(w.id, row); return row;
 }
