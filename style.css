@@ -145,22 +145,22 @@ dialog button { margin-top: 12px; width: 100%; }
 #see .read .from { margin: 10px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 #see .hang:has(.ball:not([hidden])) { background: none; box-shadow: none; }
 
-/* บัณฑิตเขียนถึงเพื่อนบัณฑิต */
-#write { width: 100%; margin: 2px 0 12px; }
-#friend { width: min(460px, 100vw - 24px); max-width: none; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 20px; color: var(--ink); }
-#friend form { padding: 0; border: 0; border-radius: 0; gap: 14px; }
+/* บัณฑิตเขียนถึงเพื่อนบัณฑิต การ์ดกระจกใช้สไตล์ชุดเดียวกับหน้าผู้อวยพรใน wish3.css ลอยเหนือต้นไม้เต็มจอ */
+#write { display: block; width: 100%; min-height: 50px; margin: 2px 0 14px; border-radius: 16px; background: linear-gradient(rgb(255 255 255 / .16), rgb(255 255 255 / 0) 55%), var(--berry); box-shadow: 0 6px 18px rgb(90 10 30 / .22); }
+#write:hover { background: #961c32; }
+.writing #panel, .writing #clock { display: none; }
+.writing .over { visibility: hidden; }
+body.giftpage.writing.opened { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+#friend { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; padding: 0; border-radius: 0; background: none; overflow-y: auto; overscroll-behavior: contain; }
+#friend[open] { display: block; }
+#friend:not([open]) { display: none; }
+#friend::backdrop { background: none; }
+#friend .sheet { display: grid; align-content: center; min-height: 100%; max-width: 620px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 12px calc(28px + env(safe-area-inset-bottom)); }
+#friend button { width: auto; margin: 0; }
 #friend h2 { outline: 0; }
-#friend button { margin: 0; }
-#friend fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-#tos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-height: 46px; }
-#tos label { position: relative; font-weight: 500; cursor: pointer; }
-#tos input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
-#tos span { display: block; padding: 9px 15px; border: 1px solid #8b97ae; border-radius: 23px; background: #fff; }
-#tos input:checked + span { background: var(--pine); border-color: var(--pine); color: #fff; }
-#tos input:focus-visible + span { outline: 3px solid var(--brass); outline-offset: 2px; }
-#friend textarea { min-height: 120px; }
-#friend .pic { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-#friend .pic img { width: 64px; height: 64px; margin: 0; object-fit: cover; }
-#friend .pic button { width: auto; }
-#friend .msg:empty { display: none; }
-#fDone { display: grid; gap: 14px; }
+#friend #fTitle { padding-right: 52px; }
+#friend .x { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 46px; padding: 0; border-radius: 50%; }
+#friend .polaroid img { max-height: none; border-radius: 2px; }
+#friend .step .intro { margin-top: -10px; }
+#fDone { gap: 14px; text-align: center; }
+@media (min-width: 960px) { #friend .sheet { width: 500px; margin: 0 0 0 auto; padding: 28px 24px 48px; } }
