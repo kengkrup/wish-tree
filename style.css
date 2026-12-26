@@ -144,3 +144,23 @@ dialog button { margin-top: 12px; width: 100%; }
 #see .read .text { margin: 0; font: 400 1.05rem/1.7 Mali, Anuphan, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
 #see .read .from { margin: 10px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 #see .hang:has(.ball:not([hidden])) { background: none; box-shadow: none; }
+
+/* บัณฑิตเขียนถึงเพื่อนบัณฑิต */
+#write { width: 100%; margin: 2px 0 12px; }
+#friend { width: min(460px, 100vw - 24px); max-width: none; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 20px; color: var(--ink); }
+#friend form { padding: 0; border: 0; border-radius: 0; gap: 14px; }
+#friend h2 { outline: 0; }
+#friend button { margin: 0; }
+#friend fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+#tos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-height: 46px; }
+#tos label { position: relative; font-weight: 500; cursor: pointer; }
+#tos input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+#tos span { display: block; padding: 9px 15px; border: 1px solid #8b97ae; border-radius: 23px; background: #fff; }
+#tos input:checked + span { background: var(--pine); border-color: var(--pine); color: #fff; }
+#tos input:focus-visible + span { outline: 3px solid var(--brass); outline-offset: 2px; }
+#friend textarea { min-height: 120px; }
+#friend .pic { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#friend .pic img { width: 64px; height: 64px; margin: 0; object-fit: cover; }
+#friend .pic button { width: auto; }
+#friend .msg:empty { display: none; }
+#fDone { display: grid; gap: 14px; }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta property="og:title" content="มีของขวัญรอบัณฑิตอยู่"><meta property="og:description" content="เปิดกล่องเพื่ออ่านคำอวยพรจากทุกคน">
-<title>ของขวัญถึงบัณฑิต</title><link rel="stylesheet" href="style.css?v=2">
+<title>ของขวัญถึงบัณฑิต</title><link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="giftpage">
 <main id="stage">
@@ -24,7 +24,7 @@
 <aside id="panel" hidden aria-label="คำอวยพร">
   <div class="bar"><h2 id="barTitle"></h2><button class="quiet" id="toggle" aria-expanded="true" aria-controls="scroll">ซ่อนรายการ</button></div>
   <div id="scroll">
-    <div id="list"></div>
+    <div id="all"><button class="quiet" id="write">เขียนอวยพรเพื่อนบัณฑิต</button><div id="list"></div></div>
     <article id="detail" tabindex="-1" hidden></article>
   </div>
   <nav id="nav" hidden aria-label="เลื่อนดูคำอวยพร"><button class="quiet" id="prev">ก่อนหน้า</button><button class="quiet" id="back">ดูทั้งต้น</button><button id="next">ถัดไป</button></nav>
@@ -33,8 +33,20 @@
   <button class="x" id="helloX" aria-label="ปิดการ์ด"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   <div class="letter" tabindex="-1" autofocus><figure hidden><img alt=""><figcaption></figcaption></figure><p class="text"></p><p class="from" id="helloFrom"></p></div>
 </dialog>
+<dialog id="friend" aria-labelledby="fTitle">
+  <form id="fForm" novalidate>
+    <h2 id="fTitle" tabindex="-1" autofocus>อวยพรเพื่อนบัณฑิต</h2>
+    <p class="hint" id="fMe"></p>
+    <fieldset><legend>ถึงใคร <span class="hint">(เลือกได้หลายคน)</span></legend><div id="tos"></div></fieldset>
+    <label>คำอวยพร<textarea id="fText" maxlength="1000"></textarea></label>
+    <div class="pic"><img id="fImg" alt="รูปที่จะส่ง" hidden><input type="file" id="fFile" accept="image/*" hidden><button type="button" class="quiet" id="fPick">ใส่รูป</button><button type="button" class="quiet" id="fClear" hidden>เอารูปออก</button></div>
+    <p class="msg bad" id="fErr" role="alert"></p>
+    <button id="fSend">แขวนคำอวยพร</button><button type="button" class="quiet" id="fShut">ไว้ทีหลัง</button>
+  </form>
+  <div id="fDone" hidden><h2 tabindex="-1">แขวนคำอวยพรแล้ว</h2><p id="fDoneText"></p><button id="fMore">เขียนอีกใบ</button><button class="quiet" id="fBack">กลับไปที่ต้นของฉัน</button></div>
+</dialog>
 <dialog id="dlg" aria-label="รูปขนาดเต็ม"><img id="big" alt=""><button id="shut">ปิด</button></dialog>
-<script src="config.js"></script><script src="app.js"></script>
+<script src="config.js"></script><script src="app.js?v=2"></script>
 <script>
 const token = hashParam("t"), admin = localStorage.getItem("wishAdmin"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let wishes = [], view, current = -1;
@@ -61,11 +73,11 @@ function pick(i) {
     getPhoto(w.id).then((p) => { img.src = p; b.disabled = false; b.onclick = () => { $("#big").src = p; $("#big").alt = img.alt; $("#dlg").showModal(); }; }).catch(() => { b.after(el("p", { className: "hint", textContent: "โหลดรูปเต็มไม่ได้ ลองแตะคำอวยพรนี้อีกครั้ง" })); });
   }
   d.append(el("p", { className: "text", textContent: w.message }), el("p", { className: "from", textContent: `จาก ${w.author}${w.everyone ? " ถึงบัณฑิตทุกคน" : ""}` }));
-  $("#list").hidden = true; d.hidden = false; $("#nav").hidden = false; $("#barTitle").textContent = `${i + 1} จาก ${wishes.length}`; fold(false); $("#scroll").scrollTop = 0; d.focus({ preventScroll: true });
+  $("#all").hidden = true; d.hidden = false; $("#nav").hidden = false; $("#barTitle").textContent = `${i + 1} จาก ${wishes.length}`; fold(false); $("#scroll").scrollTop = 0; d.focus({ preventScroll: true });
   $("#list").children[i].classList.add("read"); view.select(i);
 }
 function overview() {
-  const i = current; current = -1; $("#detail").hidden = true; $("#nav").hidden = true; $("#list").hidden = false; $("#barTitle").textContent = `${wishes.length} คำอวยพร`; view.select(-1);
+  const i = current; current = -1; $("#detail").hidden = true; $("#nav").hidden = true; $("#all").hidden = false; $("#barTitle").textContent = `${wishes.length} คำอวยพร`; view.select(-1);
   $("#list").children[i]?.focus({ preventScroll: true }); $("#list").children[i]?.scrollIntoView({ block: "center" });
 }
 function fold(f) { document.body.classList.toggle("folded", f); $("#toggle").textContent = f ? "แสดงรายการ" : "ซ่อนรายการ"; $("#toggle").setAttribute("aria-expanded", String(!f)); }
@@ -85,6 +97,49 @@ function hello() {
   $(".text", box).textContent = w.message; $(".from", box).textContent = `จาก ${w.author} ถึงบัณฑิตทุกคน`;
   $("#helloX").onclick = () => box.close(); box.showModal();
 }
+
+// บัณฑิตเขียนถึงเพื่อนบัณฑิต ลงชื่อตามลิงก์ของตัวเอง ฐานข้อมูลรับเมื่อถึงเวลาเปิดของขวัญแล้วเท่านั้น
+let me = "", boxes = [], pic = null, picJob = 0, sentTo = [];
+const wishIds = new Map(), friend = $("#friend"), fErr = (t) => { $("#fErr").textContent = t; if (t) $("#fErr").scrollIntoView({ block: "nearest" }); };
+if (!friend.showModal) $("#write").remove();
+$("#write") && ($("#write").onclick = async () => {
+  $("#fForm").hidden = false; $("#fDone").hidden = true; $("#fMe").textContent = `ลงชื่อว่า ${me}`; friend.showModal(); if (boxes.length) return;
+  try {
+    const chip = (input, text) => el("label", {}, input, el("span", { textContent: text })), all = el("input", { type: "checkbox" });
+    const list = (await rpc("get_stats")).seniors.filter((s) => s.name !== me); fErr("");
+    boxes = list.map((s) => { const b = el("input", { type: "checkbox", value: s.id }); b.dataset.name = s.name; return b; });
+    $("#tos").replaceChildren(chip(all, "เพื่อนทุกคน"), ...boxes.map((b) => chip(b, b.dataset.name)));
+    $("#tos").onchange = (e) => { if (e.target === all) boxes.forEach((b) => { b.checked = all.checked; }); all.checked = boxes.every((b) => b.checked); fErr(""); };
+  } catch (x) { fErr(`${x.message} ปิดหน้านี้แล้วเปิดใหม่`); }
+});
+function setPic(p) { pic = p; $("#fImg").hidden = $("#fClear").hidden = !p; if (p) $("#fImg").src = p.thumb || p.full; else $("#fFile").value = ""; $("#fPick").textContent = p ? "เปลี่ยนรูป" : "ใส่รูป"; }
+$("#fPick").onclick = () => $("#fFile").click(); $("#fClear").onclick = () => setPic(null);
+$("#fFile").onchange = async () => {
+  const f = $("#fFile").files[0]; if (!f) return; const job = ++picJob; fErr(""); $("#fSend").disabled = true; $("#fPick").textContent = "กำลังเตรียมรูป…";
+  try { const p = await shrinkPhoto(f); if (job === picJob) setPic(p); } catch (x) { if (job === picJob) { setPic(null); fErr(x.message); } }
+  if (job === picJob) $("#fSend").disabled = false;
+};
+// จำร่างไว้ในเครื่อง เผื่อ LINE ปิดหน้าไปก่อนส่ง
+try { $("#fText").value = localStorage.getItem("friendDraft") || ""; } catch {}
+const draft = () => { try { localStorage.setItem("friendDraft", $("#fText").value); } catch {} }; $("#fText").oninput = draft;
+$("#fForm").onsubmit = async (e) => {
+  e.preventDefault(); fErr(""); const list = boxes.filter((b) => b.checked), message = $("#fText").value.trim(); let sent = 0;
+  if (!list.length) return fErr("เลือกก่อนว่าจะอวยพรเพื่อนคนไหน");
+  if (!message) return fErr("เขียนคำอวยพรก่อนนะ");
+  const lock = (on) => { for (const n of $("#fForm").elements) n.disabled = on; }; lock(true);
+  try {
+    for (const b of list) { // ส่งทีละคน ถ้าเน็ตหลุดกลางทาง กดส่งอีกครั้งจะส่งเฉพาะคนที่เหลือ
+      $("#fSend").textContent = list.length > 1 ? `กำลังแขวน ${sent + 1}/${list.length}…` : "กำลังแขวน…";
+      if (!wishIds.has(b.value)) wishIds.set(b.value, newId());
+      await rpc("gift_wish", { p_token: token, p_id: wishIds.get(b.value), p_senior: +b.value, p_message: message, p_photo: pic && pic.full, p_thumb: pic && pic.thumb });
+      wishIds.delete(b.value); sent++; sentTo.push(b.dataset.name); b.checked = false;
+    }
+    $("#fDoneText").textContent = `ส่งถึง ${sentTo.join(", ")} แล้ว ถ้าเพื่อนเปิดต้นไม้ค้างไว้ ให้เพื่อนเปิดลิงก์ของตัวเองใหม่อีกครั้งถึงจะเห็น`; sentTo = [];
+    $("#fText").value = ""; draft(); setPic(null); $("#fForm").hidden = true; $("#fDone").hidden = false; $("#fDone h2").focus();
+  } catch (x) { fErr(sent ? `ส่งแล้ว ${sent} จาก ${list.length} คน ${x.message} กดส่งอีกครั้งเพื่อส่งคนที่เหลือ` : x.message); }
+  lock(false); $("#tos input").checked = false; $("#fSend").textContent = "แขวนคำอวยพร";
+};
+$("#fShut").onclick = $("#fBack").onclick = () => friend.close(); $("#fMore").onclick = () => { $("#fDone").hidden = true; $("#fForm").hidden = false; $("#fTitle").focus(); };
 
 // เครื่องที่เปิด 3D ไม่ได้ ใช้ต้นไม้ภาพวาดแทน รายการและการอ่านทำงานเหมือนกัน
 function flatView() {
@@ -110,7 +165,7 @@ function toss() {
   }
 }
 async function start() {
-  const d = await rpc("get_gift", { p_token: token, p_admin: admin }); wishes = d.wishes;
+  const d = await rpc("get_gift", { p_token: token, p_admin: admin }); wishes = d.wishes; me = d.name;
   $("#title").textContent = `ยินดีด้วยนะ ${d.name}`; $("#lead").textContent = "กำลังจัดฉากหิมะ…"; if (d.open) hello();
   view = await makeView(d); $("#cap").innerHTML = CAP; $("#box").hidden = false;
   if (!d.open) {
