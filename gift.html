@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta property="og:title" content="มีของขวัญรอบัณฑิตอยู่"><meta property="og:description" content="เปิดกล่องเพื่ออ่านคำอวยพรจากทุกคน">
-<title>ของขวัญถึงบัณฑิต</title><link rel="stylesheet" href="style.css?v=7"><link rel="stylesheet" href="wish3.css?v=5">
+<title>ของขวัญถึงบัณฑิต</title><link rel="stylesheet" href="style.css?v=8"><link rel="stylesheet" href="wish3.css?v=5">
 </head>
 <body class="giftpage">
 <main id="stage">
@@ -81,6 +81,7 @@ function buildList() {
   $("#list").replaceChildren(...wishes.map((w, i) => {
     const pic = w.thumb ? el("img", { className: "pic", src: w.thumb, alt: "", loading: "lazy" }) : el("span", { className: "pic ballpic" });
     if (!w.thumb) pic.style.setProperty("--c", w.star ? "#f0729c" : w.photo ? "#c9d3e6" : DOTS[i % 5]);
+    if (w.star && w.thumb) getPhoto(w.id).then((p) => { pic.src = p; }).catch(() => {});
     return el("button", { className: w.star ? "item star" : "item", onclick: () => pick(i) }, pic, el("span", { className: "who" }, el("b", { textContent: w.author }), el("span", { className: "snip", textContent: w.message })));
   }));
 }
@@ -190,7 +191,7 @@ function flatView() {
 async function makeView(d) {
   const offset = new Date(d.now) - Date.now(), h = parseFloat(hashParam("h"));
   try {
-    const { createScene } = await import("./gift3d.js?v=7");
+    const { createScene } = await import("./gift3d.js?v=8");
     return await createScene($("#view"), { wishes, getPhoto, light: 1, onPick: pick, headroom: () => $(".over").offsetHeight - 20, side: () => (friend.open && beside.matches ? 500 : 0), onGrab: () => $("#lead").classList.add("fade"), clock: () => Date.now() + offset, hour: h >= 0 && h < 24 ? h : null,
       onTime: (label, day) => { $("#clock").textContent = label; $("#clock").hidden = false; document.body.classList.toggle("day", day); friend.classList.toggle("day", day); } });
   } catch (e) { console.warn("ใช้ต้นไม้แบบ 2D แทน", e); return flatView(); }

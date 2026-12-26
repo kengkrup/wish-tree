@@ -67,7 +67,10 @@ const heartAt = (t) => [(16 * Math.sin(t) ** 3) / 17, (13 * Math.cos(t) - 5 * Ma
 const heartPath = (x, w, k) => { x.beginPath(); for (let i = 0; i < 90; i++) { const [a, b] = heartAt((i / 90) * TAU); x.lineTo(w / 2 + (a * k * w) / 2, w / 2 - (b * k * w) / 2); } x.closePath(); };
 const heartPhoto = (img) => canvasTexture(512, 512, (x, w) => {
   const g = x.createLinearGradient(0, 0, w, w); g.addColorStop(0, "#ffc4d6"); g.addColorStop(1, "#e0527f"); heartPath(x, w, 0.99); x.fillStyle = g; x.fill(); x.clip();
-  if (img) { const k = Math.max((w * 0.95) / img.naturalWidth, (w * 0.95) / img.naturalHeight), a = img.naturalWidth * k, b = img.naturalHeight * k; x.drawImage(img, (w - a) / 2, (w - b) / 2, a, b); }
+  if (img) { // เยื้องซ้ายนิดหนึ่ง ให้เห็นหน้าทั้งสองคนในกรอบหัวใจ
+    const k = Math.max((w * 0.95) / img.naturalWidth, (w * 0.95) / img.naturalHeight) * 1.06, a = img.naturalWidth * k, b = img.naturalHeight * k;
+    x.drawImage(img, Math.min(w * 0.025, Math.max(w * 0.975 - a, w / 2 - a * 0.42)), (w - b) / 2, a, b);
+  }
 });
 const heartGlow = () => canvasTexture(256, 256, (x, w) => { x.shadowColor = "#ff7fa8"; x.strokeStyle = "#ff9dbb"; x.lineWidth = 5; for (const b of [34, 20, 9]) { x.shadowBlur = b; heartPath(x, w, 0.6); x.stroke(); } });
 const heartDot = () => canvasTexture(64, 64, (x, w) => { heartPath(x, w, 0.92); x.fillStyle = "#fff"; x.fill(); });
