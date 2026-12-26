@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>ดูแลต้นคำอวยพร</title><link rel="stylesheet" href="style.css?v=6">
+<title>ดูแลต้นคำอวยพร</title><link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main class="wrap admin">
@@ -43,13 +43,14 @@ const copy = async (t, row) => {
 const btn = (text, fn) => el("button", { className: "quiet", textContent: text, onclick: run(fn) });
 const nameOf = (w) => w.senior_id === null ? "บัณฑิตทุกคน" : data.seniors.find((s) => s.id === w.senior_id).name;
 // ตัวอย่างการ์ดแบบที่บัณฑิตเห็น ถ้ามี pic คือรูปที่เลือกใหม่และยังไม่บันทึก ถ้า edit คือกำลังแก้ข้อความ
+const STAR = "aaf49441-5dd1-4275-8f67-841a3aefcd74"; // ใบพิเศษ ค่าเดียวกับใน gift.html
 let seeing = null, fresh = null;
 const typed = () => { const t = $("#seeText").value; $("#see .text").textContent = t; $("#seeLeft").textContent = `พิมพ์ได้อีก ${1000 - t.length} ตัวอักษร`; };
 async function see(w, pic, edit = false) {
   const box = $("#see"), imgs = [...box.querySelectorAll("img")]; seeing = w; fresh = pic; $("#seeErr").textContent = "";
   $("#seeTitle").textContent = edit ? `แก้ข้อความของ ${w.author} ถึง ${nameOf(w)}` : `${nameOf(w)}จะเห็นแบบนี้`; $("figcaption", box).textContent = w.author; $(".text", box).textContent = w.message;
   $(".from", box).textContent = `จาก ${w.author}${w.senior_id === null ? " ถึงบัณฑิตทุกคน" : ""}`;
-  box.classList.toggle("edit", edit); $("#seeEdit").hidden = !edit; if (edit) { $("#seeText").value = w.message; typed(); }
+  box.classList.toggle("edit", edit); box.classList.toggle("star", w.id === STAR); $("#seeEdit").hidden = !edit; if (edit) { $("#seeText").value = w.message; typed(); }
   $("#seePick").hidden = edit; $("#seeWrite").hidden = edit || !!pic; $("#seeSave").textContent = edit ? "บันทึกข้อความ" : "บันทึกรูปนี้";
   $("#seeSave").hidden = !pic && !edit; $("#seePick").textContent = pic ? "เลือกรูปอื่น" : w.photo ? "เปลี่ยนรูป" : "ใส่รูป"; $("#seeShut").textContent = pic || edit ? "ยกเลิก" : "ปิด";
   const show = (a, b) => { imgs[0].src = a; imgs[1].src = b; }; imgs.forEach((i) => { i.hidden = !(pic || w.photo); i.removeAttribute("src"); }); $(".ball", box).hidden = !!(pic || w.photo);

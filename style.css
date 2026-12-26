@@ -90,6 +90,24 @@ button:disabled { opacity: .6; cursor: progress; }
 #detail .photo { display: block; float: left; max-width: 44%; margin-right: 14px; padding: 0; background: none; border: 0; margin-bottom: 12px; cursor: zoom-in; opacity: 1; }
 #detail .photo img { display: block; min-width: 120px; min-height: 90px; max-width: 100%; max-height: 24vh; border-radius: 9px; background: #dbe3f1; }
 #nav { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); }
+/* ใบพิเศษ กรอบสีชมพู */
+.item.star { min-height: 84px; margin-bottom: 10px; padding: 10px 14px; background: linear-gradient(100deg, #ffe3ec, #fff5f8); border: 2px solid #f48fb1; border-radius: 16px; }
+.item.star:hover { background: #ffdbe7; }
+.item.star .pic { width: 62px; height: 62px; border: 0; border-radius: 0; background-color: #f0729c; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.1 -1.1 2.2 2.2'%3E%3Cpath d='M0 .85C-.5 .45-.94 .1-.94-.32A.47 .47 0 0 1 0-.5A.47 .47 0 0 1 .94-.32C.94 .1 .5 .45 0 .85Z' fill='%23000'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.1 -1.1 2.2 2.2'%3E%3Cpath d='M0 .85C-.5 .45-.94 .1-.94-.32A.47 .47 0 0 1 0-.5A.47 .47 0 0 1 .94-.32C.94 .1 .5 .45 0 .85Z' fill='%23000'/%3E%3C/svg%3E") center / contain no-repeat; }
+.item.star b { color: #b01e52; font-size: 1.1rem; }
+.star #panel { background: linear-gradient(#ffeaf1, #ffd9e5); }
+.star:not(.folded) #panel { height: 62vh; height: 62dvh; }
+.star #scroll { padding-top: 20px; }
+.star #detail { position: relative; padding: 34px 18px 20px; background: #fffbfc; border: 3px solid #f48fb1; border-radius: 20px; box-shadow: inset 0 0 0 5px #fffbfc, inset 0 0 0 6px #f9c0d2, 0 8px 22px rgb(176 30 82 / .16); }
+.star #detail::before { content: ""; position: absolute; top: -20px; left: 50%; width: 40px; height: 40px; translate: -50% 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.1 -1.1 2.2 2.2'%3E%3Cpath d='M0 .85C-.5 .45-.94 .1-.94-.32A.47 .47 0 0 1 0-.5A.47 .47 0 0 1 .94-.32C.94 .1 .5 .45 0 .85Z' fill='%23e0527f'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 0 #fff) drop-shadow(0 2px 5px rgb(176 30 82 / .35)); }
+.star #detail .photo { float: none; width: fit-content; max-width: 78%; margin: 0 auto 18px; padding: 8px; background: #fff; border: 2px solid #f48fb1; border-radius: 12px; rotate: -2deg; box-shadow: 0 6px 16px rgb(176 30 82 / .2); }
+.star #detail .photo img { max-height: 21vh; border-radius: 6px; }
+.star #detail .text { font-size: 1.2rem; line-height: 1.8; }
+.star #detail .from { color: #b01e52; font-size: 1.1rem; }
+.star #nav { border-color: #f7b6cb; }
+.toss.heart { animation: rise 3.4s ease-out both; }
+@keyframes rise { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: .9; } 100% { transform: translateY(-105vh) rotate(var(--r)); opacity: 0; } }
+@media (max-width: 819px) and (max-height: 480px) { .star:not(.folded) #panel { height: 100%; } }
 dialog { border: 0; border-radius: 14px; padding: 16px; width: fit-content; max-width: 94vw; max-height: 94vh; }
 dialog::backdrop { background: rgb(12 22 46 / .78); }
 dialog img { display: block; max-width: 100%; max-height: 76vh; border-radius: 9px; margin: 0 auto; }
@@ -112,6 +130,7 @@ dialog button { margin-top: 12px; width: 100%; }
   #panel { height: 100% !important; border-radius: 0; }
   #detail .photo { float: none; max-width: 100%; margin-right: 0; }
   #detail .photo img { max-height: 40vh; }
+  .star #detail .photo img { max-height: 36vh; }
 }
 @media (max-width: 819px) and (max-height: 480px) { .giftpage.opened { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 46vw; } #panel { height: 100%; border-radius: 0; } }
 @media (max-height: 480px) { .over { padding-top: 8px; } .over h1 { font-size: 1.35rem; } .over #lead { margin-top: 0; font-size: .88rem; } }
@@ -145,6 +164,11 @@ dialog button { margin-top: 12px; width: 100%; }
 #see .read .from { margin: 10px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 #see .hang:has(.ball:not([hidden])) { background: none; box-shadow: none; }
 #see.edit :is(.hang, .top) { display: none; }
+#see.star .hang { background: none; box-shadow: none; rotate: none; }
+#see.star .hang :is(img, .ball) { background: #f0729c; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.1 -1.1 2.2 2.2'%3E%3Cpath d='M0 .85C-.5 .45-.94 .1-.94-.32A.47 .47 0 0 1 0-.5A.47 .47 0 0 1 .94-.32C.94 .1 .5 .45 0 .85Z' fill='%23000'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.1 -1.1 2.2 2.2'%3E%3Cpath d='M0 .85C-.5 .45-.94 .1-.94-.32A.47 .47 0 0 1 0-.5A.47 .47 0 0 1 .94-.32C.94 .1 .5 .45 0 .85Z' fill='%23000'/%3E%3C/svg%3E") center / contain no-repeat; }
+#see.star .read { background: #fffbfc; border: 3px solid #f48fb1; border-radius: 20px; }
+#see.star .read img { float: none; max-width: 78%; margin: 0 auto 14px; padding: 6px; background: #fff; border: 2px solid #f48fb1; }
+#see.star .read .from { color: #b01e52; }
 #seeEdit { display: block; margin-bottom: 14px; }
 #seeText { height: 200px; }
 

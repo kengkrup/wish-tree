@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta property="og:title" content="มีของขวัญรอบัณฑิตอยู่"><meta property="og:description" content="เปิดกล่องเพื่ออ่านคำอวยพรจากทุกคน">
-<title>ของขวัญถึงบัณฑิต</title><link rel="stylesheet" href="style.css?v=5"><link rel="stylesheet" href="wish3.css?v=5">
+<title>ของขวัญถึงบัณฑิต</title><link rel="stylesheet" href="style.css?v=7"><link rel="stylesheet" href="wish3.css?v=5">
 </head>
 <body class="giftpage">
 <main id="stage">
@@ -72,18 +72,20 @@ const getPhoto = (id) => {
     .then((p) => { if (!p) throw new Error("no photo"); return p; }).catch((e) => { photos.delete(id); throw e; }));
   return photos.get(id);
 };
+// ใบพิเศษหนึ่งใบ เป็นหัวใจดวงใหญ่บนต้น อยู่บนสุดของรายการ และเปิดอ่านในกรอบสีชมพู
+const STAR = "aaf49441-5dd1-4275-8f67-841a3aefcd74", HEART = "M0 .85C-.5 .45-.94 .1-.94-.32A.47 .47 0 0 1 0-.5A.47 .47 0 0 1 .94-.32C.94 .1 .5 .45 0 .85Z";
 const DOTS = ["#c22a45", "#e2a93a", "#3f66b5", "#f1f4fb", "#1f7a58"]; // สีเดียวกับลูกบอลบนต้น
 
 function buildList() {
   $("#barTitle").textContent = wishes.length ? `${wishes.length} คำอวยพร` : "ยังไม่มีคำอวยพร";
   $("#list").replaceChildren(...wishes.map((w, i) => {
     const pic = w.thumb ? el("img", { className: "pic", src: w.thumb, alt: "", loading: "lazy" }) : el("span", { className: "pic ballpic" });
-    if (!w.thumb) pic.style.setProperty("--c", w.photo ? "#c9d3e6" : DOTS[i % 5]);
-    return el("button", { className: "item", onclick: () => pick(i) }, pic, el("span", { className: "who" }, el("b", { textContent: w.author }), el("span", { className: "snip", textContent: w.message })));
+    if (!w.thumb) pic.style.setProperty("--c", w.star ? "#f0729c" : w.photo ? "#c9d3e6" : DOTS[i % 5]);
+    return el("button", { className: w.star ? "item star" : "item", onclick: () => pick(i) }, pic, el("span", { className: "who" }, el("b", { textContent: w.author }), el("span", { className: "snip", textContent: w.message })));
   }));
 }
 function pick(i) {
-  const w = wishes[i], d = $("#detail"); current = i; d.replaceChildren();
+  const w = wishes[i], d = $("#detail"); current = i; d.replaceChildren(); document.body.classList.toggle("star", !!w.star); if (w.star) hearts();
   if (w.photo) {
     const img = el("img", { alt: `รูปจาก ${w.author}`, src: w.thumb || "" }), b = el("button", { className: "photo", ariaLabel: `ดูรูปจาก ${w.author} ขนาดเต็ม`, disabled: true }, img); d.append(b);
     getPhoto(w.id).then((p) => { img.src = p; b.disabled = false; b.onclick = () => { $("#big").src = p; $("#big").alt = img.alt; $("#dlg").showModal(); }; }).catch(() => { b.after(el("p", { className: "hint", textContent: "โหลดรูปเต็มไม่ได้ ลองแตะคำอวยพรนี้อีกครั้ง" })); });
@@ -93,7 +95,7 @@ function pick(i) {
   $("#list").children[i].classList.add("read"); view.select(i);
 }
 function overview() {
-  const i = current; current = -1; $("#detail").hidden = true; $("#nav").hidden = true; $("#all").hidden = false; $("#barTitle").textContent = `${wishes.length} คำอวยพร`; view.select(-1);
+  const i = current; current = -1; document.body.classList.remove("star"); $("#detail").hidden = true; $("#nav").hidden = true; $("#all").hidden = false; $("#barTitle").textContent = `${wishes.length} คำอวยพร`; view.select(-1);
   $("#list").children[i]?.focus({ preventScroll: true }); $("#list").children[i]?.scrollIntoView({ block: "center" });
 }
 function fold(f) { document.body.classList.toggle("folded", f); $("#toggle").textContent = f ? "แสดงรายการ" : "ซ่อนรายการ"; $("#toggle").setAttribute("aria-expanded", String(!f)); }
@@ -181,14 +183,14 @@ $("#fShut").onclick = $("#fBack").onclick = () => friend.close(); $("#again").on
 function flatView() {
   document.body.classList.remove("day"); friend.classList.remove("day"); $("#clock").hidden = true; document.body.classList.add("flat"); const c = el("canvas", { className: "snow" }), svg = document.createElementNS(SVGNS, "svg"); svg.setAttribute("class", "tree"); $("#view").replaceChildren(c, svg); snow(c); let balls = [];
   return {
-    open() { svg.classList.add("grow"); balls = drawTree(svg, wishes.length); balls.forEach((g, i) => { g.classList.add("new"); g.style.animationDelay = `${900 + Math.min(i * 70, 2500)}ms`; g.insertAdjacentHTML("afterbegin", '<circle r="15" fill="transparent"/>'); g.style.cursor = "pointer"; g.onclick = () => pick(i); }); },
+    open() { svg.classList.add("grow"); balls = drawTree(svg, wishes.length); balls.forEach((g, i) => { g.classList.add("new"); g.style.animationDelay = `${900 + Math.min(i * 70, 2500)}ms`; g.insertAdjacentHTML("afterbegin", '<circle r="15" fill="transparent"/>'); g.style.cursor = "pointer"; g.onclick = () => pick(i); if (wishes[i].star) { g.insertAdjacentHTML("beforeend", `<path class="ball" d="${HEART}" transform="scale(30)" fill="#f0729c" stroke="#fff" stroke-width=".1"/>`); svg.append(g.parentNode); } }); },
     select(i) { balls.forEach((g, k) => { g.classList.remove("new"); g.classList.toggle("on", k === i); }); },
   };
 }
 async function makeView(d) {
   const offset = new Date(d.now) - Date.now(), h = parseFloat(hashParam("h"));
   try {
-    const { createScene } = await import("./gift3d.js?v=6");
+    const { createScene } = await import("./gift3d.js?v=7");
     return await createScene($("#view"), { wishes, getPhoto, light: 1, onPick: pick, headroom: () => $(".over").offsetHeight - 20, side: () => (friend.open && beside.matches ? 500 : 0), onGrab: () => $("#lead").classList.add("fade"), clock: () => Date.now() + offset, hour: h >= 0 && h < 24 ? h : null,
       onTime: (label, day) => { $("#clock").textContent = label; $("#clock").hidden = false; document.body.classList.toggle("day", day); friend.classList.toggle("day", day); } });
   } catch (e) { console.warn("ใช้ต้นไม้แบบ 2D แทน", e); return flatView(); }
@@ -200,8 +202,16 @@ function toss() {
     s.addEventListener("animationend", () => s.remove()); document.body.append(s);
   }
 }
+function hearts() {
+  for (let i = 0; i < 16; i++) {
+    const s = document.createElementNS(SVGNS, "svg"); s.setAttribute("viewBox", "-1.1 -1.1 2.2 2.2"); s.setAttribute("class", "toss heart"); s.innerHTML = `<path d="${HEART}" fill="${["#ff86ab", "#ffb3c8", "#e0527f"][i % 3]}"/>`;
+    s.style.left = `${3 + (i * 37) % 92}%`; s.style.width = `${18 + (i * 11) % 22}px`; s.style.setProperty("--r", `${(i % 2 ? 1 : -1) * (8 + i)}deg`); s.style.animationDelay = `${(i * 7 % 16) * 110}ms`;
+    s.addEventListener("animationend", () => s.remove()); document.body.append(s);
+  }
+}
 async function start() {
   const d = await rpc("get_gift", { p_token: token, p_admin: admin }); wishes = d.wishes; me = d.name;
+  const star = wishes.findIndex((w) => w.id === STAR); if (star >= 0) wishes.unshift({ ...wishes.splice(star, 1)[0], star: true });
   $("#title").textContent = `ยินดีด้วยนะ ${d.name}`; $("#lead").textContent = "กำลังจัดฉากหิมะ…"; if (d.open) hello();
   view = await makeView(d); $("#cap").innerHTML = CAP; $("#box").hidden = false;
   if (!d.open) {
@@ -213,7 +223,7 @@ async function start() {
     $("#box").disabled = true; $("#box").classList.add("open");
     setTimeout(() => {
       $("#box").hidden = true; view.open(); toss(); buildList(); $("#panel").hidden = false; document.body.classList.add("opened");
-      $("#lead").textContent = wishes.length ? "ลากเพื่อหมุน แตะการ์ดเพื่ออ่าน" : "ยังไม่มีคำอวยพรบนต้นนี้";
+      $("#lead").textContent = wishes[0]?.star ? "ลากเพื่อหมุน แตะหัวใจหรือการ์ดเพื่ออ่าน" : wishes.length ? "ลากเพื่อหมุน แตะการ์ดเพื่ออ่าน" : "ยังไม่มีคำอวยพรบนต้นนี้";
       setTimeout(() => $("#lead").classList.add("fade"), 9000);
     }, calm ? 50 : 1000);
   };

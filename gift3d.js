@@ -62,6 +62,19 @@ const polaroidTexture = (name, img) => canvasTexture(256, 316, (x, w, h) => {
   if (img) { const k = Math.max(228 / img.naturalWidth, 228 / img.naturalHeight), a = 228 / k; x.drawImage(img, (img.naturalWidth - a) / 2, (img.naturalHeight - a) / 2, a, a, 14, 14, 228, 228); }
   x.fillStyle = "#1b2742"; x.font = "500 36px Mali, Anuphan, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(fitText(x, name, w - 36), w / 2, 280);
 });
+// ใบพิเศษ (w.star) แขวนเป็นหัวใจดวงใหญ่
+const heartAt = (t) => [(16 * Math.sin(t) ** 3) / 17, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t) + 2.5) / 17];
+const heartPath = (x, w, k) => { x.beginPath(); for (let i = 0; i < 90; i++) { const [a, b] = heartAt((i / 90) * TAU); x.lineTo(w / 2 + (a * k * w) / 2, w / 2 - (b * k * w) / 2); } x.closePath(); };
+const heartPhoto = (img) => canvasTexture(512, 512, (x, w) => {
+  const g = x.createLinearGradient(0, 0, w, w); g.addColorStop(0, "#ffc4d6"); g.addColorStop(1, "#e0527f"); heartPath(x, w, 0.99); x.fillStyle = g; x.fill(); x.clip();
+  if (img) { const k = Math.max((w * 0.95) / img.naturalWidth, (w * 0.95) / img.naturalHeight), a = img.naturalWidth * k, b = img.naturalHeight * k; x.drawImage(img, (w - a) / 2, (w - b) / 2, a, b); }
+});
+const heartGlow = () => canvasTexture(256, 256, (x, w) => { x.shadowColor = "#ff7fa8"; x.strokeStyle = "#ff9dbb"; x.lineWidth = 5; for (const b of [34, 20, 9]) { x.shadowBlur = b; heartPath(x, w, 0.6); x.stroke(); } });
+const heartDot = () => canvasTexture(64, 64, (x, w) => { heartPath(x, w, 0.92); x.fillStyle = "#fff"; x.fill(); });
+const ribbonTexture = (name) => canvasTexture(512, 144, (x, w, h) => {
+  x.fillStyle = "#fff"; x.beginPath(); x.roundRect(2, 2, w - 4, h - 4, 40); x.fill(); x.fillStyle = "#c92f63"; x.beginPath(); x.roundRect(10, 10, w - 20, h - 20, 33); x.fill();
+  x.fillStyle = "#fff"; x.font = "500 68px Mali, Anuphan, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(fitText(x, name, w - 60), w / 2, h / 2 + 5);
+});
 const loadImage = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
 
 export async function createScene(host, { wishes, clock, hour = null, onPick, onTime, getPhoto, headroom, onGrab, embed = false, journey = false, footroom, side, light = null, onSlow }) { // journey = ฉากเต็มจอที่กล้องเดินตามการเลื่อนหน้า, light = ไฟบนต้นติดถึงไหน 0-1 (null = ติดหมดตลอด)
@@ -174,13 +187,31 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
   }
 
   // ---- คำอวยพรบนต้น ----
-  const n = wishes.length, size = clamp(Math.sqrt(33 / Math.max(n, 1)) * 0.95, 0.3, 1.12), few = n < 10, yA = few ? 2.3 : clamp(1.28 + 0.72 * size, 1.6, 2.1), yB = few ? 4.5 : 5.15, k2 = (radius(yB) / radius(yA)) ** 2;
+  const n = wishes.length, size = clamp(Math.sqrt(33 / Math.max(n, 1)) * 0.95, 0.3, 1.12), star = wishes.findIndex((w) => w.star), few = n < 10 && star < 0, yA = few ? 2.3 : clamp(1.28 + 0.72 * size, 1.6, 2.1), yB = few ? 4.5 : 5.15, k2 = (radius(yB) / radius(yA)) ** 2;
   const colors = ["#c22a45", "#e2a93a", "#3f66b5", "#f1f4fb", "#1f7a58"], balls = colors.map((c) => new THREE.MeshStandardMaterial({ color: c, metalness: c === "#f1f4fb" ? 0.35 : 0.6, roughness: 0.2, emissive: c, emissiveIntensity: 0 })); metals.push(...balls);
   const gBall = new THREE.SphereGeometry(0.2, 28, 18), gCap = new THREE.CylinderGeometry(0.05, 0.06, 0.06, 12).translate(0, 0.215, 0), gTag = new THREE.PlaneGeometry(0.56, 0.21), gPol = new THREE.PlaneGeometry(0.64, 0.79), cards = [];
-  const cardMat = (map) => { const m = new THREE.MeshStandardMaterial({ map, roughness: 0.75, side: THREE.DoubleSide, emissive: "#fff3e0", emissiveMap: map, emissiveIntensity: 0 }); cards.push(m); return m; };
+  const cardMat = (map) => { const m = new THREE.MeshStandardMaterial({ map, roughness: 0.75, alphaTest: 0.5, side: THREE.DoubleSide, emissive: "#fff3e0", emissiveMap: map, emissiveIntensity: 0 }); cards.push(m); return m; };
+  const base = size, starSize = Math.max(1.35, size * 1.45), hearts = [];
+  const heart = (w, sway) => {
+    const g = new THREE.Group(), S = 0.42; g.position.y = -0.28; sway.add(g);
+    const mat = cardMat(heartPhoto()), pic = new THREE.Mesh(new THREE.PlaneGeometry(2 * S, 2 * S), mat); pic.castShadow = true;
+    const pink = new THREE.MeshStandardMaterial({ color: "#ffa0bd", metalness: 0.1, roughness: 0.25, emissive: "#ff6a98", emissiveIntensity: 0.5 }); metals.push(pink);
+    const rim = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 64 }, (_, i) => { const [a, b] = heartAt((i / 64) * TAU); return new THREE.Vector3(a * S, b * S, 0); }), true), 160, 0.03, 10, true), pink); rim.castShadow = true;
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.18), cardMat(ribbonTexture(w.author))); tag.position.set(0, -0.42, 0.045);
+    const aura = new THREE.Mesh(new THREE.PlaneGeometry((2 * S) / 0.6, (2 * S) / 0.6), new THREE.MeshBasicMaterial({ map: heartGlow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); aura.position.z = 0.02;
+    // หัวใจดวงเล็กลอยขึ้นรอบใบ
+    const N = 16, geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(new Array(N * 3).fill(0), 3)); geo.setAttribute("seed", new THREE.Float32BufferAttribute(Array.from({ length: N }, (_, i) => (i + 0.5) / N), 1));
+    const float = new THREE.Points(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: heartDot() }, time, px: fairyU.px },
+      vertexShader: "attribute float seed; varying float a; varying vec3 c; uniform float time, px; void main(){ float t = fract(time * .11 + seed * 7.31), s = seed * 40.; vec3 p = vec3((fract(seed * 5.77) - .5) * 1.25 + sin(time * .9 + s) * .05, -.6 + t * 1.45, .1 + .22 * fract(seed * 3.3)); a = smoothstep(0., .15, t) * smoothstep(1., .6, t); c = mix(vec3(1., .42, .6), vec3(1., .8, .87), fract(seed * 9.1)); vec4 v = modelViewMatrix * vec4(p, 1.); gl_PointSize = px * (.045 + .05 * fract(seed * 11.7)) / -v.z; gl_Position = projectionMatrix * v; }",
+      fragmentShader: "uniform sampler2D map; varying float a; varying vec3 c; void main(){ gl_FragColor = vec4(c, texture2D(map, gl_PointCoord).a * a * .95);\n#include <colorspace_fragment>\n}" })); float.frustumCulled = false; float.visible = !calm;
+    g.add(pic, rim, tag, aura, float); hearts.push(aura.material);
+    const setImg = async (src) => { const img = await loadImage(src), old = mat.map; mat.map = mat.emissiveMap = heartPhoto(img); mat.needsUpdate = true; old.dispose(); };
+    if (w.photo) (w.thumb ? setImg(w.thumb) : Promise.resolve()).catch(() => {}).then(() => getPhoto(w.id)).then(setImg).catch(() => {}); // ใบใหญ่ใช้รูปเต็มถึงจะคม
+  };
   const make = (w, i, y, theta) => { // w.blank = ลูกบอลไม่มีชื่อ ใช้ในหน้าอวยพรที่ยังไม่ให้ใครเห็นว่าใครเขียนแล้ว
-    const hang = new THREE.Group(), sway = new THREE.Group(); hang.add(sway);
-    if (w.photo) {
+    const hang = new THREE.Group(), sway = new THREE.Group(), size = w.star ? starSize : base; hang.add(sway);
+    if (w.star) heart(w, sway);
+    else if (w.photo) {
       const mat = cardMat(polaroidTexture(w.author)); const p = new THREE.Mesh(gPol, mat); p.position.y = -0.3; p.castShadow = true; sway.add(p);
       const setImg = async (src) => { const img = await loadImage(src), old = mat.map; mat.map = mat.emissiveMap = polaroidTexture(w.author, img); mat.needsUpdate = true; old.dispose(); };
       if (w.thumb) setImg(w.thumb).catch(() => {}); else w.lazy = () => { w.lazy = null; getPhoto(w.id).then(setImg).catch(() => {}); };
@@ -188,19 +219,26 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
       const b = new THREE.Mesh(gBall, balls[i % 5]); b.castShadow = true; sway.add(b, new THREE.Mesh(gCap, brass));
       if (!w.blank) { const t = new THREE.Mesh(gTag, cardMat(tagTexture(w.author))); t.position.set(0, -0.31, 0.03); sway.add(t); }
     }
-    const r = radius(y - 0.5 * size) + (w.photo ? 0.17 : 0.17 * size + 0.05);
+    const r = radius(y - 0.5 * size) + (w.photo || w.star ? 0.17 : 0.17 * size + 0.05);
     hang.position.set(Math.sin(theta) * r, y, Math.cos(theta) * r); hang.rotation.y = theta; hang.scale.setScalar(size); deco.add(hang);
-    return { hang, sway, theta, y, r, born: 0, big: 1, fall: 0 };
+    return { hang, sway, theta, y, r, size, born: 0, big: 1, fall: 0 };
   };
-  const items = wishes.map((w, i) => {
+  const spots = (n) => Array.from({ length: n }, (_, i) => {
     const f = (i + 0.5) / n, u = (1 - Math.sqrt(1 - f * (1 - k2))) / (1 - Math.sqrt(k2));
-    return make(w, i, yA + (yB - yA) * u, few ? (i - (n - 1) / 2) * 0.72 - 0.22 : i * 2.399963); // มีน้อยให้เรียงอยู่ด้านหน้า มีเยอะให้กระจายรอบต้น
+    return [yA + (yB - yA) * u, few ? (i - (n - 1) / 2) * 0.72 - 0.22 : i * 2.399963]; // มีน้อยให้เรียงอยู่ด้านหน้า มีเยอะให้กระจายรอบต้น
   });
+  let places = spots(n);
+  if (star >= 0) { // ใบพิเศษอยู่กลางด้านหน้า ใบอื่นเว้นที่ให้รอบๆ
+    const front = [3.8, -0.22], point = ([y, a], s) => { const r = radius(y - 0.5 * s) + 0.17; return new THREE.Vector3(Math.sin(a) * r, y - 0.3 * s, Math.cos(a) * r); }, mid = point(front, starSize);
+    let free = []; for (let m = n - 1; free.length < n - 1; m++) free = spots(m).filter((p) => point(p, size).distanceTo(mid) > 0.52 * (starSize + size));
+    places = free.slice(0, n - 1); places.splice(star, 0, front);
+  }
+  const items = wishes.map((w, i) => make(w, i, ...places[i]));
   { // ลูกบอลเล็กเติมช่องว่าง แตะไม่ได้
     const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 14, 10), new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.25 }), 110), M = new THREE.Matrix4(), c = new THREE.Color(); metals.push(m.material); let q = 0;
     for (let i = 0; i < 900 && q < 110; i++) {
       const v0 = new THREE.Vector3(), y = 0.95 + 4.8 * (1 - Math.sqrt((i * 0.7548776662) % 1)), a = i * 0.5698402910 * TAU * 3.1, r = radius(y) + 0.02, p = new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
-      if (items.some((o) => p.distanceTo(v0.copy(o.hang.position).setY(o.y - 0.24 * size)) < 0.6 * size)) continue; // เว้นที่ให้การ์ด
+      if (items.some((o) => p.distanceTo(v0.copy(o.hang.position).setY(o.y - 0.24 * o.size)) < 0.6 * o.size)) continue; // เว้นที่ให้การ์ด
       m.setMatrixAt(q, M.makeScale(...Array(3).fill(0.8 + (i % 5) * 0.12)).setPosition(p)); m.setColorAt(q++, c.set(colors[i % 4]));
     }
     m.count = q; deco.add(m);
@@ -262,7 +300,7 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
     if (selected >= 0) items[selected].big = 1; selected = i; idle = 0; controls.autoRotate = false;
     if (i < 0) { goal = rest(); turning = -1; return; }
     const o = items[i]; o.big = 1.18; wishes[i].lazy?.(); turning = i;
-    goal = { y: o.y - 0.3 * size, dist: o.r + Math.max(2.1, 3.7 * size) * Math.max(1, 0.8 / (free() / H)) * (embed ? 1.35 : 1), phi: 1.5 };
+    goal = { y: o.y - 0.3 * o.size, dist: o.r + Math.max(2.1, 3.7 * o.size) * Math.max(1, 0.8 / (free() / H)) * (embed ? 1.35 : 1), phi: 1.5 };
   }
   let mine = 0;
   function add(w) { // แขวนชิ้นใหม่ระหว่างเปิดหน้าอยู่ ของตัวเองให้อยู่ด้านหน้าและหมุนไปหา
@@ -277,7 +315,7 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
     const b = canvas.getBoundingClientRect(); let best = -1, near = Infinity;
     items.forEach((o, i) => {
       if (!o.born || wishes[i].blank) return; o.hang.getWorldPosition(v); const a = o.theta + tree.rotation.y; if ((camera.position.x - v.x) * Math.sin(a) + (camera.position.z - v.z) * Math.cos(a) < 0.15) return;
-      const dist = camera.position.distanceTo(v), px = (size * 0.42 * H) / (dist * 2 * Math.tan((camera.fov * Math.PI) / 360)); v.y -= 0.2 * size; v.project(camera);
+      const dist = camera.position.distanceTo(v), px = (o.size * 0.42 * H) / (dist * 2 * Math.tan((camera.fov * Math.PI) / 360)); v.y -= (i === star ? 0.3 : 0.2) * o.size; v.project(camera);
       const d = Math.hypot(((v.x + 1) / 2) * W + b.left - e.clientX, ((1 - v.y) / 2) * H + b.top - e.clientY); if (d < Math.max(24, px) && d + dist * 4 < near) { near = d + dist * 4; best = i; }
     }); return best;
   };
@@ -302,8 +340,9 @@ export async function createScene(host, { wishes, clock, hour = null, onPick, on
     const ease = calm ? 1 : 1 - Math.exp(-dt * 3.4);
     if (opened) {
       const t = calm ? 99 : (ms - t0) / 1000, g = clamp(t / 1.5); tree.scale.setScalar(Math.max(0.001, back(g)));
-      items.forEach((o, i) => { const q = clamp((t - 1.2 - Math.min(i * 0.06, 2.4) * (n > 40 ? 40 / n : 1)) / 0.55); o.born = q; const s = o.hang.scale.x + (size * o.big * back(q) - o.hang.scale.x) * (q < 1 ? 1 : ease); o.hang.scale.setScalar(Math.max(0.001, s)); if (o.fall > 0.002) { o.fall -= o.fall * ease; o.hang.position.y = o.y + o.fall; renderer.shadowMap.needsUpdate = true; } if (!calm) o.sway.rotation.z = Math.sin(time.value * 1.1 + i * 1.7) * 0.05; });
-      if (t < 4.5) renderer.shadowMap.needsUpdate = true;
+      items.forEach((o, i) => { const q = i === star ? clamp((t - 3.6) / 0.9) : clamp((t - 1.2 - Math.min(i * 0.06, 2.4) * (n > 40 ? 40 / n : 1)) / 0.55); o.born = q; const s = o.hang.scale.x + (o.size * o.big * back(q) - o.hang.scale.x) * (q < 1 ? 1 : ease); o.hang.scale.setScalar(Math.max(0.001, s)); if (o.fall > 0.002) { o.fall -= o.fall * ease; o.hang.position.y = o.y + o.fall; renderer.shadowMap.needsUpdate = true; } if (!calm) o.sway.rotation.z = Math.sin(time.value * 1.1 + i * 1.7) * 0.05; });
+      for (const m of hearts) m.opacity = (0.55 + 0.45 * lamp.value) * (calm ? 0.85 : 0.72 + 0.28 * Math.sin(time.value * 2.1));
+      if (t < 5) renderer.shadowMap.needsUpdate = true;
       if (turning >= 0) { const d = wrap(controls.getAzimuthalAngle() - items[turning].theta - tree.rotation.y); tree.rotation.y += d * ease; renderer.shadowMap.needsUpdate = true; if (Math.abs(d) < 0.002) turning = -1; }
       idle += dt; if (!calm && selected < 0 && idle > 5) controls.autoRotate = true;
     }
